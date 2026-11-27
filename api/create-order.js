@@ -48,6 +48,25 @@ export default async function handler(req, res) {
       });
     }
 
+    // A capped batch really does close. The page advertises how many seats are
+    // left, so the only honest thing to do is stop taking money at the cap
+    // rather than let it read as urgency that never bites.
+    if (course.seatCap) {
+      const taken = await db
+        .collection('enrollments')
+        .where('courseId', '==', course.id)
+        .where('status', '==', 'paid')
+        .count()
+        .get();
+
+      if (taken.data().count >= course.seatCap) {
+        return res.status(409).json({
+          error: 'This batch is full. Please write to us and we will tell you when the next one opens.',
+          batchFull: true,
+        });
+      }
+    }
+
     const amountInPaise = toPaise(course.price);
 
     // Razorpay rejects anything under 100 paise (₹1). Catching it here turns a

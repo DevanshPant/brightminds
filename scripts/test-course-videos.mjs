@@ -171,9 +171,22 @@ try {
   const old = await callAs(OLD);
   const oldVideos = allVideos(old.body);
   check('still enrolled', old.body?.hasAccess === true);
-  check('recently uploaded lessons are open for them too',
-        oldVideos.some((v) => !v.expired),
-        'A LONG-STANDING STUDENT SEES NOTHING NEW');
+  // Asserting the rule, not the state of Drive: whether any lesson happens to
+  // be inside its window today depends on when the teacher last uploaded, so a
+  // test that demanded an open lesson would fail every time uploads paused.
+  check('each lesson is open or closed strictly by its own window',
+        oldVideos.every((v) => {
+          const closes = new Date(v.expiresAt).getTime();
+          return v.expired === (closes <= Date.now());
+        }),
+        'A LESSON IS FLAGGED AGAINST ITS OWN EXPIRY');
+  check('a lesson uploaded inside the window would be open for them',
+        oldVideos.every((v) => {
+          const opened = new Date(v.openedAt).getTime();
+          const freshEnough = Date.now() - opened < old.body.accessDays * DAY;
+          return !freshEnough || !v.expired;
+        }),
+        'A LONG-STANDING STUDENT IS LOCKED OUT OF A NEW LESSON');
   check('their window runs from the upload date, not their payment date',
         oldVideos.filter((v) => !v.expired)
           .every((v) => new Date(v.openedAt).getTime() > now - 60 * DAY));

@@ -24,6 +24,13 @@ export type Course = {
   eligibility: string;
   seats?: string;
   startsOn?: string;
+  /**
+   * Real seat cap, matched by the same number in api/_lib/courses.js. The page
+   * shows how many of these are actually taken, counted from paid enrolments,
+   * and the server refuses checkout once they are gone. Leave it out for a
+   * course that is not capped.
+   */
+  seatCap?: number;
   highlights: { title: string; description: string }[];
   curriculum: { module: string; points: string[] }[];
   outcomes: string[];
@@ -32,6 +39,112 @@ export type Course = {
 };
 
 export const COURSES: Course[] = [
+  {
+    id: 'nda-mission-4-months',
+    slug: 'nda-mission-4-months',
+    title: 'NDA Mission 4 Months',
+    heading: 'Four Months. One Mission. The NDA.',
+    tagline: 'Now Open',
+    subtitle: 'Four-month crash course for the NDA written examination',
+    description:
+      'Someday, you want to stand on the parade ground wearing the uniform. What are you doing today to get closer? A focused four-month crash course for the NDA written examination, built around a clear study plan, consistent practice and someone to help you stay on track.',
+    price: 399,
+    duration: '4 months',
+    mode: 'Online or offline at Ahilyanagar',
+    eligibility: 'Class 11, Class 12 & 12th-pass aspirants',
+    seatCap: 60,
+    highlights: [
+      {
+        title: 'Mathematics',
+        description:
+          'Topic-by-topic revision and timed practice, so familiar questions stop feeling difficult under exam pressure.',
+      },
+      {
+        title: 'General Ability Test',
+        description:
+          'English, General Knowledge and the science and humanities sections, prioritised for the exam rather than covered at random.',
+      },
+      {
+        title: 'Practice Under Time',
+        description:
+          'Knowing an answer and answering accurately within a time limit are different skills. Practice questions and mock-test analysis build the second one.',
+      },
+      {
+        title: 'A Plan You Can Keep',
+        description:
+          'A realistic weekly timetable with achievable targets, built around school, boards and homework.',
+      },
+    ],
+    curriculum: [
+      {
+        module: 'Month 1 - Build the Base',
+        points: [
+          'Diagnostic test to find where you actually stand',
+          'Mathematics foundations',
+          'English skills',
+          'Essential General Knowledge orientation',
+        ],
+      },
+      {
+        module: 'Month 2 - Gain Momentum',
+        points: [
+          'Complete the key topics',
+          'Strengthen the weaker areas the diagnostic found',
+          'Practise examination-style questions',
+        ],
+      },
+      {
+        module: 'Month 3 - Train Under Time',
+        points: [
+          'Topic tests and mixed practice',
+          'Accuracy work',
+          'Systematic error analysis',
+        ],
+      },
+      {
+        module: 'Month 4 - Final Mission',
+        points: [
+          'Revision across the syllabus',
+          'Timed full-length mocks',
+          'Performance review',
+          'A focused last-mile study strategy',
+        ],
+      },
+    ],
+    outcomes: [
+      'A structured four-month study path instead of months of random activity',
+      'Mathematics and General Ability covered against the exam, not a textbook',
+      'Timed practice and mock-test analysis, so accuracy holds up under pressure',
+      'A revision routine that fits around school and boards',
+    ],
+    faqs: [
+      {
+        q: 'Is this a four-month crash course?',
+        a: 'Yes. It is a focused four-month programme for the NDA written examination. Batch dates and the weekly timetable are shared in the student community as soon as your batch is confirmed.',
+      },
+      {
+        q: 'What does ₹399 cover?',
+        a: '₹399 is a one-time registration payment for the four-month crash course. You receive a receipt by email immediately, along with the private WhatsApp community link where timings and study material are shared.',
+      },
+      {
+        q: 'Can Class 11 students join?',
+        a: 'Yes, Class 11 students can join and start preparing. Examination eligibility itself depends on UPSC’s official age, educational and other criteria for the relevant NDA examination, so please confirm your own eligibility in the official notification before you apply to sit the exam.',
+      },
+      {
+        q: 'Will this guarantee NDA selection?',
+        a: 'No, and anybody who tells you otherwise is not being straight with you. Coaching supports your preparation. The written result, the SSB assessment, medical standards and the final merit are all governed by the official selection process. This course prepares you for the written examination only.',
+      },
+      {
+        q: 'Is this online or offline?',
+        a: 'Both are available. Classes run live online, and offline at our Ahilyanagar branch. Tell your mentor which you prefer in the community after you register, or ask for guidance if you are unsure which suits you.',
+      },
+      {
+        q: 'How do I pay and get confirmation?',
+        a: 'Payment is handled by Razorpay on this site. Every payment is verified on our server before anything is confirmed, and your receipt and community link are emailed to you only once that verification succeeds.',
+      },
+    ],
+    active: true,
+  },
   {
     id: 'nda-1-april-2027',
     slug: 'nda-1-april-2027',

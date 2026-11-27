@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Menu, X, LayoutDashboard, LogOut, ShieldCheck, User as UserIcon } from 'lucide-react';
+import AnnouncementBar from '@/components/AnnouncementBar';
 import { useAuth } from '@/contexts/auth-context';
 
 const ADMIN_EMAILS = String(import.meta.env.VITE_ADMIN_EMAILS || '')
@@ -85,6 +86,10 @@ const Navbar = () => {
           : 'bg-transparent'
       }`}
     >
+      {/* Sits inside the fixed bar, so the newest course is the first thing on
+          the page and stays visible while the visitor scrolls. */}
+      <AnnouncementBar />
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
           {/* Logo */}
