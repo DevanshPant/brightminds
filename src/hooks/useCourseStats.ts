@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 
 export type CourseStat = {
   enrolled: number;
+  recent?: number;
+  recentDays?: number;
   seatCap: number | null;
   seatsLeft: number | null;
   full: boolean;

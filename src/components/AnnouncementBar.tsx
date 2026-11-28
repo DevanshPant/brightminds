@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { COURSES, formatINR } from '@/config/course';
 import { useCourseStats } from '@/hooks/useCourseStats';
+import BatchCountdown from '@/components/BatchCountdown';
 
 /**
  * The strip across the very top of the site, announcing the newest course.
@@ -37,14 +38,25 @@ const AnnouncementBar = () => {
             ·
           </span>
           <span>{formatINR(course.price)}</span>
-          {course.startsOn && (
+          {course.startsOnISO ? (
+            <>
+              <span aria-hidden="true" className="opacity-50">
+                ·
+              </span>
+              <BatchCountdown
+                startsOnISO={course.startsOnISO}
+                startsOn={course.startsOn}
+                variant="bar"
+              />
+            </>
+          ) : course.startsOn ? (
             <>
               <span aria-hidden="true" className="opacity-50">
                 ·
               </span>
               <span>Starts {course.startsOn}</span>
             </>
-          )}
+          ) : null}
           {stat?.full ? (
             <>
               <span aria-hidden="true" className="opacity-50">

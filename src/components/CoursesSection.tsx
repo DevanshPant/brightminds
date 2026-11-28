@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import EnrollButton from '@/components/EnrollButton';
 import { COURSES, formatINR } from '@/config/course';
 import { useCourseStats, type CourseStat } from '@/hooks/useCourseStats';
+import BatchCountdown from '@/components/BatchCountdown';
 
 /**
  * How many people have really enrolled, and how many seats really remain.
@@ -14,7 +15,7 @@ import { useCourseStats, type CourseStat } from '@/hooks/useCourseStats';
  * itself. A student who asks "is that true?" gets to hear yes.
  */
 const SeatMeter = ({ stat }: { stat: CourseStat }) => {
-  const { enrolled, seatCap, seatsLeft, full } = stat;
+  const { enrolled, recent, recentDays, seatCap, seatsLeft, full } = stat;
   if (!enrolled && !seatCap) return null;
 
   const pct = seatCap ? Math.min(100, Math.round((enrolled / seatCap) * 100)) : 0;
@@ -40,6 +41,12 @@ const SeatMeter = ({ stat }: { stat: CourseStat }) => {
           </span>
         )}
       </div>
+
+      {recent != null && recent > 0 && (
+        <p className="text-xs text-muted-foreground mb-2">
+          {recent} joined in the last {recentDays ?? 30} days
+        </p>
+      )}
 
       {seatCap && (
         <div
@@ -126,6 +133,10 @@ const CoursesSection = () => {
               {/* Real numbers, counted from paid enrolments. Rendered only once
                   they have loaded, so the card never shows a placeholder figure
                   that a visitor could mistake for a real one. */}
+              {course.startsOnISO && (
+                <BatchCountdown startsOnISO={course.startsOnISO} startsOn={course.startsOn} />
+              )}
+
               {stats?.[course.id] && <SeatMeter stat={stats[course.id]} />}
 
               {/* Main heading */}

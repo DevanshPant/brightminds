@@ -21,20 +21,39 @@ export default async function handler(req, res) {
   try {
     const db = adminDb();
 
+    const RECENT_DAYS = 30;
+    const since = Date.now() - RECENT_DAYS * 24 * 60 * 60 * 1000;
+
     const entries = await Promise.all(
       Object.values(COURSES).map(async (course) => {
+        // select('paidAt') asks Firestore for that one field per document, so
+        // this stays cheap while letting both numbers come from one query.
+        // Counting the recent ones with a range filter instead would need a
+        // composite index, which is not worth owning for a figure this small.
         const snap = await db
           .collection('enrollments')
           .where('courseId', '==', course.id)
           .where('status', '==', 'paid')
-          .count()
+          .select('paidAt')
+          .limit(5000)
           .get();
 
-        const enrolled = snap.data().count;
+        const enrolled = snap.size;
+
+        // How many joined recently. A count, deliberately: naming students on a
+        // public page would publish their data without asking, and inventing
+        // names would be worse again.
+        const recent = snap.docs.filter((d) => {
+          const at = new Date(d.get('paidAt')).getTime();
+          return !Number.isNaN(at) && at >= since;
+        }).length;
+
         const seatCap = course.seatCap || null;
 
         return [course.id, {
           enrolled,
+          recent,
+          recentDays: RECENT_DAYS,
           seatCap,
           seatsLeft: seatCap ? Math.max(0, seatCap - enrolled) : null,
           full: seatCap ? enrolled >= seatCap : false,

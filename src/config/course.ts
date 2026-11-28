@@ -25,6 +25,12 @@ export type Course = {
   seats?: string;
   startsOn?: string;
   /**
+   * The same date in ISO form, which is what the countdown reads. Kept
+   * separate from `startsOn` so the displayed wording stays yours to write.
+   * Without it the course simply shows no countdown.
+   */
+  startsOnISO?: string;
+  /**
    * Real seat cap, matched by the same number in api/_lib/courses.js. The page
    * shows how many of these are actually taken, counted from paid enrolments,
    * and the server refuses checkout once they are gone. Leave it out for a
@@ -53,6 +59,7 @@ export const COURSES: Course[] = [
     mode: 'Online or offline at Ahilyanagar',
     eligibility: 'Class 11, Class 12 & 12th-pass aspirants',
     startsOn: '21 Dec 2026',
+    startsOnISO: '2026-12-21',
     seatCap: 60,
     highlights: [
       {
@@ -162,6 +169,7 @@ export const COURSES: Course[] = [
     eligibility: 'Class 11, 12 & 12th-pass aspirants',
     seats: 'Limited seats per batch',
     startsOn: '27 Sept 2026',
+    startsOnISO: '2026-09-27',
     highlights: [
       {
         title: 'Paper I - Mathematics',
