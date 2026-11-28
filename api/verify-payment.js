@@ -55,7 +55,7 @@ export default async function handler(req, res) {
       success: true,
       enrollmentId: enrollment.enrollmentId,
       receiptNo: enrollment.receiptNo,
-      whatsappLink: enrollment.whatsappLink || getWhatsappLink(),
+      whatsappLink: enrollment.whatsappLink || getWhatsappLink(enrollment.courseId),
       emailSent: Boolean(emailResult?.studentEmailSent),
     });
   } catch (error) {

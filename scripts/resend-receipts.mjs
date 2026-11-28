@@ -31,6 +31,7 @@ const ALL = process.argv.includes('--all');
 
 const { adminDb } = await import('../api/_lib/firebaseAdmin.js');
 const { sendEnrollmentEmails } = await import('../api/_lib/email.js');
+const { whatsappLinkFor } = await import('../api/_lib/courses.js');
 const db = adminDb();
 
 console.log('\nResend receipts\n');
@@ -61,8 +62,9 @@ let sent = 0, failed = 0;
 console.log('');
 for (const doc of targets) {
   const enrollment = doc.data();
-  // Pick up a WhatsApp link if one has been configured since they paid.
-  const whatsappLink = process.env.WHATSAPP_COMMUNITY_LINK || enrollment.whatsappLink || null;
+  // Pick up their course's link if one has been configured since they paid.
+  // Never another course's: that would put them in the wrong group.
+  const whatsappLink = whatsappLinkFor(enrollment.courseId) || enrollment.whatsappLink || null;
   const result = await sendEnrollmentEmails({ ...enrollment, whatsappLink });
 
   await doc.ref.set(

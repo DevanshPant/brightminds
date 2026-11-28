@@ -32,23 +32,35 @@ for (const raw of (await readFile(path.join(root, '.env'), 'utf8')).split(/\r?\n
 
 const WRITE = process.argv.includes('--write');
 const ALL = process.argv.includes('--all');
-const link = process.env.WHATSAPP_COMMUNITY_LINK;
 
 console.log('\nWhatsApp link backfill\n');
 
-if (!link) {
-  console.log(`${R}WHATSAPP_COMMUNITY_LINK is empty in .env.${X}\n`);
-  process.exit(1);
+// Each course has its own group. An enrolment is compared with ITS course's
+// link, never a global one, or a student in one course would be moved into
+// the other course's group.
+const { COURSES, whatsappLinkFor } = await import('../api/_lib/courses.js');
+const linkByCourse = {};
+for (const course of Object.values(COURSES)) {
+  const link = whatsappLinkFor(course.id);
+  linkByCourse[course.id] = link;
+  if (!link) {
+    console.log(`${Y}${course.whatsappEnv} is empty${X} - ${course.title} enrolments are left alone.`);
+  } else if (!/^https:\/\/(chat\.whatsapp\.com|wa\.me)\//.test(link)) {
+    console.log(`${Y}Warning:${X} the ${course.title} link does not look like a WhatsApp invite.\n  ${link}`);
+  }
 }
-if (!/^https:\/\/(chat\.whatsapp\.com|wa\.me)\//.test(link)) {
-  console.log(`${Y}Warning:${X} that does not look like a WhatsApp invite link.\n  ${link}\n`);
-}
+console.log('');
 
 const { adminDb } = await import('../api/_lib/firebaseAdmin.js');
 const db = adminDb();
 
 const snap = await db.collection('enrollments').where('status', '==', 'paid').get();
-const targets = snap.docs.filter((d) => ALL || d.data().whatsappLink !== link);
+const targets = snap.docs.filter((d) => {
+  const e = d.data();
+  const link = linkByCourse[e.courseId];
+  if (!link) return false;
+  return ALL || e.whatsappLink !== link;
+});
 
 if (targets.length === 0) {
   console.log(`${G}Every paid enrolment already carries the current link.${X}\n`);
@@ -58,8 +70,12 @@ if (targets.length === 0) {
 console.log(`${targets.length} of ${snap.size} paid enrolment(s) would be updated:\n`);
 for (const doc of targets) {
   const e = doc.data();
+  const link = linkByCourse[e.courseId];
   const had = e.whatsappLink ? (e.whatsappLink === link ? 'current' : 'an older link') : 'no link';
-  console.log(`  ${(e.receiptNo || '?').padEnd(14)} ${String(e.email || '').padEnd(30)} (${had})`);
+  console.log(
+    `  ${(e.receiptNo || '?').padEnd(14)} ${String(e.email || '').padEnd(30)} `
+    + `${String(e.courseTitle || '').padEnd(22)} (${had})`,
+  );
 }
 
 if (!WRITE) {
@@ -72,6 +88,7 @@ let updated = 0;
 for (let i = 0; i < targets.length; i += 400) {
   const batch = db.batch();
   targets.slice(i, i + 400).forEach((doc) => {
+    const link = linkByCourse[doc.data().courseId];
     batch.set(doc.ref, { whatsappLink: link, whatsappLinkUpdatedAt: new Date().toISOString() }, { merge: true });
     updated += 1;
   });

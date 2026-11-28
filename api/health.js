@@ -1,5 +1,6 @@
 import { applyCors } from './_lib/http.js';
 import { senderAddress } from './_lib/email.js';
+import { COURSES, whatsappLinkFor } from './_lib/courses.js';
 
 /** Quotes are .env syntax; a dashboard stores them literally. */
 const env = (name) => {
@@ -50,6 +51,19 @@ export default async function handler(req, res) {
   if (!env('VITE_ADMIN_EMAILS')) problems.push('VITE_ADMIN_EMAILS is missing - /api/admin-export will refuse everyone.');
   if (!env('RAZORPAY_WEBHOOK_SECRET')) {
     problems.push('RAZORPAY_WEBHOOK_SECRET is missing - a payment is lost if the browser closes early.');
+  }
+
+  // Every course has its own community. A missing link means that course's
+  // students get a receipt with no way into their group.
+  const whatsappLinks = {};
+  for (const course of Object.values(COURSES)) {
+    const ok = Boolean(whatsappLinkFor(course.id));
+    whatsappLinks[course.id] = ok;
+    if (!ok) {
+      problems.push(
+        `${course.whatsappEnv || 'A WhatsApp link'} is missing - ${course.title} students get no community link.`,
+      );
+    }
   }
 
   // Course videos. The Drive folder is read only when asked for with ?drive=1,
@@ -107,7 +121,8 @@ export default async function handler(req, res) {
       adminEmail: env('ADMIN_EMAIL') || null,
       adminAllowlist: Boolean(env('VITE_ADMIN_EMAILS')),
       siteUrl: env('SITE_URL') || null,
-      whatsappLink: Boolean(env('WHATSAPP_COMMUNITY_LINK')),
+      whatsappLink: Object.values(whatsappLinks).every(Boolean),
+      whatsappLinks,
       courseDriveFolder: driveFolder,
 
       courseDemoVideo: Boolean(env('COURSE_DEMO_VIDEO_URL')),

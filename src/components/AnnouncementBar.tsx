@@ -11,10 +11,8 @@ import BatchCountdown from '@/components/BatchCountdown';
  * is a matter of putting it at the top of src/config/course.ts rather than
  * editing this file.
  *
- * Where it mentions seats, the number is the real one, counted from paid
- * enrolments. It appears only once the count has loaded and only while the
- * batch is genuinely close to full, so it cannot sit there as permanent
- * pressure that nobody checks.
+ * It never mentions how many students have enrolled or how many seats remain.
+ * The only status it can show is "Batch full", once checkout would refuse.
  */
 const AnnouncementBar = () => {
   const course = COURSES.find((c) => c.active);
@@ -23,8 +21,6 @@ const AnnouncementBar = () => {
   if (!course) return null;
 
   const stat = stats?.[course.id];
-  const nearlyFull =
-    stat?.seatsLeft != null && stat.seatsLeft > 0 && stat.seatsLeft <= Math.ceil((stat.seatCap || 0) * 0.25);
 
   return (
     <div className="bg-gradient-accent text-foreground">
@@ -63,15 +59,6 @@ const AnnouncementBar = () => {
                 ·
               </span>
               <span>Batch full</span>
-            </>
-          ) : nearlyFull ? (
-            <>
-              <span aria-hidden="true" className="opacity-50">
-                ·
-              </span>
-              <span>
-                {stat.seatsLeft} seat{stat.seatsLeft === 1 ? '' : 's'} left
-              </span>
             </>
           ) : null}
           <span className="inline-flex items-center gap-1 underline underline-offset-2 group-hover:gap-2 transition-all">

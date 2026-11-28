@@ -6,9 +6,11 @@
  *
  *   npm run send:whatsapp-link              dry run, lists who would be emailed
  *   npm run send:whatsapp-link -- --send    actually sends
+ *   npm run send:whatsapp-link -- --send --course nda-mission-4-months
  *
  * Safe to re-run: students already marked as sent are skipped unless you pass
- * --force. Reads the link from WHATSAPP_COMMUNITY_LINK in .env.
+ * --force. Each enrolment gets its own course's link (whatsappEnv in
+ * api/_lib/courses.js), so somebody who bought both courses gets both.
  */
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -29,21 +31,33 @@ for (const raw of (await readFile(path.join(root, '.env'), 'utf8')).split(/\r?\n
 
 const SEND = process.argv.includes('--send');
 const FORCE = process.argv.includes('--force');
-const link = process.env.WHATSAPP_COMMUNITY_LINK;
+const ONLY = (() => {
+  const i = process.argv.indexOf('--course');
+  return i === -1 ? null : process.argv[i + 1];
+})();
 const apiKey = process.env.RESEND_API_KEY;
 const from = process.env.RESEND_FROM_EMAIL || 'BrightMinds <onboarding@resend.dev>';
 
 console.log('\nWhatsApp community link - send to enrolled students\n');
 
-if (!link) {
-  console.log(`${R}WHATSAPP_COMMUNITY_LINK is empty in .env.${X}`);
-  console.log(`${D}Paste the invite link into WHATSAPP_COMMUNITY_LINK (and VITE_WHATSAPP_COMMUNITY_LINK) first.${X}\n`);
+// Each course has its own group, so each enrolment gets its own course's link.
+const { COURSES, whatsappLinkFor } = await import('../api/_lib/courses.js');
+const linkByCourse = {};
+for (const course of Object.values(COURSES)) {
+  if (ONLY && course.id !== ONLY) continue;
+  const link = whatsappLinkFor(course.id);
+  linkByCourse[course.id] = link;
+  if (!link) {
+    console.log(`${Y}${course.whatsappEnv} is empty${X} - ${course.title} students will be skipped.`);
+  } else if (!/^https:\/\/(chat\.whatsapp\.com|wa\.me)\//.test(link)) {
+    console.log(`${Y}Warning:${X} the ${course.title} link does not look like a WhatsApp invite: ${link}`);
+  }
+}
+if (!Object.values(linkByCourse).some(Boolean)) {
+  console.log(`\n${R}No WhatsApp link is configured for ${ONLY || 'any course'}.${X}\n`);
   process.exit(1);
 }
-if (!/^https:\/\/(chat\.whatsapp\.com|wa\.me)\//.test(link)) {
-  console.log(`${Y}Warning:${X} that does not look like a WhatsApp invite link:`);
-  console.log(`  ${link}\n`);
-}
+console.log('');
 if (SEND && !apiKey) {
   console.log(`${R}RESEND_API_KEY is empty - cannot send.${X}\n`);
   process.exit(1);
@@ -54,16 +68,21 @@ const db = adminDb();
 
 const snap = await db.collection('enrollments').where('status', '==', 'paid').get();
 
-// One email per student, even if they bought more than one course.
-const byEmail = new Map();
+// One email per student per course: somebody who bought both courses belongs
+// in both groups, so they get both links.
+const byStudentCourse = new Map();
 snap.docs.forEach((doc) => {
   const e = doc.data();
   if (!e.email) return;
+  if (!linkByCourse[e.courseId]) return;
   if (!FORCE && e.whatsappLinkSentAt) return;
-  if (!byEmail.has(e.email)) byEmail.set(e.email, { ...e, ref: doc.ref });
+  const key = `${e.email}|${e.courseId}`;
+  if (!byStudentCourse.has(key)) {
+    byStudentCourse.set(key, { ...e, ref: doc.ref, link: linkByCourse[e.courseId] });
+  }
 });
 
-const recipients = [...byEmail.values()];
+const recipients = [...byStudentCourse.values()];
 
 if (recipients.length === 0) {
   console.log(`${G}Nobody to email${X} - every enrolled student has already been sent the link.`);
@@ -73,7 +92,7 @@ if (recipients.length === 0) {
 
 console.log(`${recipients.length} student(s) would receive the link:\n`);
 recipients.forEach((r) =>
-  console.log(`  ${(r.studentName || '(no name)').padEnd(22)} ${r.email}`),
+  console.log(`  ${(r.studentName || '(no name)').padEnd(22)} ${r.email.padEnd(32)} ${r.courseTitle}`),
 );
 
 if (!SEND) {
@@ -88,7 +107,7 @@ let sent = 0, failed = 0;
 for (const r of recipients) {
   // Re-uses the receipt template with the link present, so the student gets a
   // complete record rather than a bare link with no context.
-  const { html } = buildReceiptEmail({ ...r, whatsappLink: link });
+  const { html } = buildReceiptEmail({ ...r, whatsappLink: r.link });
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',

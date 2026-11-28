@@ -1,22 +1,24 @@
-import { useEffect, useState } from 'react';
 import { CalendarClock } from 'lucide-react';
+import { useServerNow } from '@/hooks/useServerClock';
 
 /**
- * Days left until a batch starts.
+ * A live countdown to the day a batch starts, ticking every second.
  *
- * This is the one piece of urgency on the site that needs no qualification:
- * the date is real, it is the same date printed on the course page, and it
- * arrives whether or not anybody is watching. It counts down because it is
- * genuinely running out, not because a timer makes people click.
+ * The urgency here needs no qualification: the date is real, it is the same
+ * date printed on the course page, and it runs against the server's clock
+ * rather than the visitor's device, so every visitor sees the same moment.
  *
- * It disappears once the batch has started rather than resetting itself, which
+ * It disappears once the batch has started instead of resetting itself, which
  * is the difference between a deadline and a trick.
  */
-const daysUntil = (iso: string) => {
-  const start = new Date(`${iso}T00:00:00+05:30`).getTime();
-  if (Number.isNaN(start)) return null;
-  return Math.ceil((start - Date.now()) / 86400000);
+const parseStart = (iso: string) => {
+  // A bare date means midnight in India, not midnight wherever the visitor is.
+  const value = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T00:00:00+05:30` : iso;
+  const ms = new Date(value).getTime();
+  return Number.isNaN(ms) ? null : ms;
 };
+
+const pad = (n: number) => String(n).padStart(2, '0');
 
 type Props = {
   startsOnISO: string;
@@ -26,40 +28,70 @@ type Props = {
 };
 
 const BatchCountdown = ({ startsOnISO, startsOn, variant = 'card' }: Props) => {
-  const [days, setDays] = useState<number | null>(() => daysUntil(startsOnISO));
+  const now = useServerNow();
+  const start = parseStart(startsOnISO);
+  if (start === null) return null;
 
-  // Re-check hourly so a tab left open overnight does not show yesterday.
-  useEffect(() => {
-    const id = window.setInterval(() => setDays(daysUntil(startsOnISO)), 3600_000);
-    return () => window.clearInterval(id);
-  }, [startsOnISO]);
+  const left = start - now;
+  if (left <= 0) return null;
 
-  if (days === null || days <= 0) return null;
-
-  const label =
-    days === 1 ? 'Starts tomorrow' : `Starts in ${days} day${days === 1 ? '' : 's'}`;
+  const total = Math.floor(left / 1000);
+  const days = Math.floor(total / 86400);
+  const hours = Math.floor((total % 86400) / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
 
   if (variant === 'bar') {
-    return <span>{label}</span>;
+    return (
+      <span className="tabular-nums">
+        Starts in {days}d {pad(hours)}h {pad(minutes)}m {pad(seconds)}s
+      </span>
+    );
   }
 
-  const closing = days <= 14;
+  const closing = days < 14;
+  const units = [
+    { value: days, label: days === 1 ? 'Day' : 'Days' },
+    { value: hours, label: 'Hours' },
+    { value: minutes, label: 'Mins' },
+    { value: seconds, label: 'Secs' },
+  ];
 
   return (
     <div
-      className={`flex items-center gap-2.5 rounded-2xl px-4 py-3 mb-5 ${
+      className={`rounded-2xl px-4 py-3.5 mb-5 ${
         closing ? 'bg-amber-50 border border-amber-200' : 'bg-secondary/50'
       }`}
+      role="timer"
+      aria-live="off"
+      aria-label={`Batch starts in ${days} days, ${hours} hours and ${minutes} minutes`}
     >
-      <CalendarClock
-        className={`w-4 h-4 shrink-0 ${closing ? 'text-amber-600' : 'text-primary'}`}
-      />
-      <p className="text-sm">
-        <strong className={`font-bold ${closing ? 'text-amber-900' : 'text-foreground'}`}>
-          {label}
-        </strong>
-        {startsOn && <span className="text-muted-foreground"> · Batch begins {startsOn}</span>}
+      <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide mb-2.5">
+        <CalendarClock className={`w-4 h-4 shrink-0 ${closing ? 'text-amber-600' : 'text-primary'}`} />
+        <span className={closing ? 'text-amber-900' : 'text-foreground'}>Batch starts in</span>
+        {startsOn && (
+          <span className="font-medium normal-case tracking-normal text-muted-foreground">
+            · {startsOn}
+          </span>
+        )}
       </p>
+
+      <div className="grid grid-cols-4 gap-2">
+        {units.map(({ value, label }) => (
+          <div key={label} className="rounded-xl bg-background/80 py-2 text-center">
+            <span
+              className={`block font-display text-2xl sm:text-3xl font-bold leading-none tabular-nums ${
+                closing ? 'text-amber-900' : 'text-foreground'
+              }`}
+            >
+              {label === 'Days' || label === 'Day' ? value : pad(value)}
+            </span>
+            <span className="block text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide text-muted-foreground mt-1">
+              {label}
+            </span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 };

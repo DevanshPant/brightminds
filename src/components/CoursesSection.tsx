@@ -8,66 +8,20 @@ import { useCourseStats, type CourseStat } from '@/hooks/useCourseStats';
 import BatchCountdown from '@/components/BatchCountdown';
 
 /**
- * How many people have really enrolled, and how many seats really remain.
+ * Shown only when a capped batch has genuinely filled, so a visitor learns that
+ * checkout will refuse them before they try rather than after.
  *
- * Both numbers are counted from paid enrolments in the database. Nothing is
- * simulated: there is no ticker of invented buyers and no countdown that resets
- * itself. A student who asks "is that true?" gets to hear yes.
+ * Enrolment numbers are never shown to the public: not on the cards, not in
+ * the strip across the top, and not in the API the page reads, which returns
+ * nothing but this one yes or no.
  */
-const SeatMeter = ({ stat }: { stat: CourseStat }) => {
-  const { enrolled, recent, recentDays, seatCap, seatsLeft, full } = stat;
-  if (!enrolled && !seatCap) return null;
-
-  const pct = seatCap ? Math.min(100, Math.round((enrolled / seatCap) * 100)) : 0;
-  const closing = seatsLeft != null && seatsLeft > 0 && seatsLeft <= Math.ceil(seatCap! * 0.25);
-
-  return (
-    <div className="mb-5 rounded-2xl bg-secondary/50 px-4 py-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 mb-2">
-        <span className="text-sm font-semibold text-foreground">
-          {enrolled > 0
-            ? `${enrolled} student${enrolled === 1 ? '' : 's'} enrolled`
-            : 'Be the first to enrol'}
-        </span>
-        {seatCap && (
-          <span
-            className={`text-xs font-bold ${
-              full ? 'text-destructive' : closing ? 'text-amber-700' : 'text-muted-foreground'
-            }`}
-          >
-            {full
-              ? 'Batch full'
-              : `${seatsLeft} of ${seatCap} seat${seatsLeft === 1 ? '' : 's'} left`}
-          </span>
-        )}
-      </div>
-
-      {recent != null && recent > 0 && (
-        <p className="text-xs text-muted-foreground mb-2">
-          {recent} joined in the last {recentDays ?? 30} days
-        </p>
-      )}
-
-      {seatCap && (
-        <div
-          className="h-1.5 w-full rounded-full bg-background overflow-hidden"
-          role="progressbar"
-          aria-valuenow={enrolled}
-          aria-valuemin={0}
-          aria-valuemax={seatCap}
-          aria-label={`${enrolled} of ${seatCap} seats taken`}
-        >
-          <div
-            className={`h-full rounded-full transition-all duration-700 ${
-              full ? 'bg-destructive' : closing ? 'bg-amber-500' : 'bg-gradient-accent'
-            }`}
-            style={{ width: `${Math.max(pct, enrolled > 0 ? 4 : 0)}%` }}
-          />
-        </div>
-      )}
+const BatchFullNotice = ({ stat }: { stat?: CourseStat }) =>
+  stat?.full ? (
+    <div className="mb-5 rounded-2xl bg-destructive/10 border border-destructive/20 px-4 py-3">
+      <span className="text-sm font-bold text-destructive">Batch full</span>
+      <span className="text-sm text-muted-foreground"> · Write to us for the next one</span>
     </div>
-  );
-};
+  ) : null;
 
 const CoursesSection = () => {
   const { ref: sectionRef, isVisible } = useScrollAnimation<HTMLElement>();
@@ -107,11 +61,8 @@ const CoursesSection = () => {
         </div>
 
         {/* Course cards */}
-        <div
-          className={`grid grid-cols-1 ${
-            courses.length > 1 ? 'lg:grid-cols-2' : 'max-w-4xl mx-auto'
-          } gap-6 sm:gap-8`}
-        >
+        {/* One course per row, newest first, rather than side by side. */}
+        <div className="flex flex-col max-w-4xl mx-auto gap-8 sm:gap-10">
           {courses.map((course, index) => (
             <article
               key={course.id}
@@ -137,7 +88,7 @@ const CoursesSection = () => {
                 <BatchCountdown startsOnISO={course.startsOnISO} startsOn={course.startsOn} />
               )}
 
-              {stats?.[course.id] && <SeatMeter stat={stats[course.id]} />}
+              <BatchFullNotice stat={stats?.[course.id]} />
 
               {/* Main heading */}
               <h3 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground leading-tight mb-3">

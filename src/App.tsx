@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -17,6 +18,11 @@ import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Admin from "./pages/Admin";
 
+// Only exists in development. In a production build import.meta.env.DEV is the
+// constant false, so this import is dead code and the preview, along with its
+// sample text, is left out of the bundle. check:reviews confirms it.
+const ReviewsPreview = import.meta.env.DEV ? lazy(() => import("./dev/ReviewsPreview")) : () => null;
+
 const queryClient = new QueryClient();
 
 const App = () => (
@@ -31,6 +37,19 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/courses/:slug" element={<CoursePage />} />
+            {/* Layout check for the reviews strip, using clearly labelled sample
+                text. Development only: import.meta.env.DEV is false in a
+                production build, so the route and its fixtures are dropped. */}
+            {import.meta.env.DEV && (
+              <Route
+                path="/dev/reviews"
+                element={
+                  <Suspense fallback={null}>
+                    <ReviewsPreview />
+                  </Suspense>
+                }
+              />
+            )}
             <Route path="/login" element={<Login />} />
             <Route
               path="/dashboard"

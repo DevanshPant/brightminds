@@ -14,7 +14,10 @@ process.env.RAZORPAY_KEY_SECRET = 'test_secret_abc123';
 process.env.RAZORPAY_WEBHOOK_SECRET = 'whsec_test_xyz789';
 process.env.RESEND_API_KEY = '';
 process.env.WHATSAPP_COMMUNITY_LINK = 'https://chat.whatsapp.com/TESTLINK123';
+process.env.WHATSAPP_COMMUNITY_LINK_NDA_MISSION = 'https://chat.whatsapp.com/TESTMISSION456';
 
+const timeHandler = (await import('../api/time.js')).default;
+const { whatsappLinkFor, COURSES } = await import('../api/_lib/courses.js');
 const createOrder = (await import('../api/create-order.js')).default;
 const verifyPayment = (await import('../api/verify-payment.js')).default;
 const webhook = (await import('../api/razorpay-webhook.js')).default;
@@ -91,6 +94,10 @@ await test('reports configuration status without leaking secrets', async () => {
   assert.equal(res.body.configured.razorpayKeys, true);
   assert.equal(res.body.configured.razorpayMode, 'test');
   assert.equal(res.body.configured.whatsappLink, true);
+  assert.deepEqual(res.body.configured.whatsappLinks, {
+    'nda-mission-4-months': true,
+    'nda-1-april-2027': true,
+  });
   assert.equal(res.body.configured.resendApiKey, false);
   // No secret value may appear anywhere in the response.
   assert.doesNotMatch(JSON.stringify(res.body), /test_secret_abc123|whsec_test_xyz789/);
@@ -113,6 +120,25 @@ await test('flags a missing RESEND_FROM_EMAIL as a problem, not a pass', async (
     );
   } finally {
     if (before !== undefined) process.env.RESEND_FROM_EMAIL = before;
+  }
+});
+
+await test('flags a course with no WhatsApp link, naming the variable to set', async () => {
+  const before = process.env.WHATSAPP_COMMUNITY_LINK_NDA_MISSION;
+  delete process.env.WHATSAPP_COMMUNITY_LINK_NDA_MISSION;
+  try {
+    const res = mockRes();
+    await health(mockReq({ method: 'GET' }), res);
+    assert.equal(res.body.configured.whatsappLinks['nda-mission-4-months'], false);
+    assert.equal(res.body.configured.whatsappLinks['nda-1-april-2027'], true,
+      'one missing link must not hide the other course being fine');
+    assert.equal(res.body.configured.whatsappLink, false);
+    assert.ok(
+      res.body.problems.some((p) => /WHATSAPP_COMMUNITY_LINK_NDA_MISSION/.test(p)),
+      'health did not name the missing variable',
+    );
+  } finally {
+    process.env.WHATSAPP_COMMUNITY_LINK_NDA_MISSION = before;
   }
 });
 
@@ -309,6 +335,70 @@ await test('never leaks student data without a verified admin token', async () =
   assert.ok(res.statusCode === 401 || res.statusCode === 403,
     `expected 401/403, got ${res.statusCode}`);
   assert.notEqual(res.statusCode, 200);
+});
+
+console.log('\nOne WhatsApp community per course');
+
+await test('each course gets its own link', () => {
+  assert.equal(whatsappLinkFor('nda-1-april-2027'), 'https://chat.whatsapp.com/TESTLINK123');
+  assert.equal(whatsappLinkFor('nda-mission-4-months'), 'https://chat.whatsapp.com/TESTMISSION456');
+});
+
+await test('the two courses never share a link', () => {
+  assert.notEqual(whatsappLinkFor('nda-1-april-2027'), whatsappLinkFor('nda-mission-4-months'));
+});
+
+await test('a course with no link gets null, never another course link', () => {
+  const before = process.env.WHATSAPP_COMMUNITY_LINK_NDA_MISSION;
+  delete process.env.WHATSAPP_COMMUNITY_LINK_NDA_MISSION;
+  try {
+    assert.equal(whatsappLinkFor('nda-mission-4-months'), null,
+      'a student would be put in the wrong group');
+  } finally {
+    process.env.WHATSAPP_COMMUNITY_LINK_NDA_MISSION = before;
+  }
+});
+
+await test('an unknown course has no link', () => {
+  assert.equal(whatsappLinkFor('does-not-exist'), null);
+  assert.equal(whatsappLinkFor(undefined), null);
+});
+
+await test('quotes pasted into the dashboard are stripped from a link', () => {
+  const before = process.env.WHATSAPP_COMMUNITY_LINK_NDA_MISSION;
+  process.env.WHATSAPP_COMMUNITY_LINK_NDA_MISSION = '"https://chat.whatsapp.com/QUOTED"';
+  try {
+    assert.equal(whatsappLinkFor('nda-mission-4-months'), 'https://chat.whatsapp.com/QUOTED');
+  } finally {
+    process.env.WHATSAPP_COMMUNITY_LINK_NDA_MISSION = before;
+  }
+});
+
+await test('every course in the catalogue names a link variable of its own', () => {
+  const names = Object.values(COURSES).map((c) => c.whatsappEnv);
+  assert.ok(names.every(Boolean), 'a course has no whatsappEnv');
+  assert.equal(new Set(names).size, names.length, 'two courses share one variable');
+});
+
+console.log('\n/api/time (the clock the countdown runs on)');
+
+await test('returns the server time in milliseconds', () => {
+  const res = mockRes();
+  timeHandler(mockReq({ method: 'GET' }), res);
+  assert.equal(res.statusCode, 200);
+  assert.ok(Math.abs(res.body.now - Date.now()) < 2000, 'not close to the real time');
+});
+
+await test('is never cached, because a stale clock defeats its purpose', () => {
+  const res = mockRes();
+  timeHandler(mockReq({ method: 'GET' }), res);
+  assert.match(res.headers['Cache-Control'], /no-store/);
+});
+
+await test('rejects a POST with 405', () => {
+  const res = mockRes();
+  timeHandler(mockReq({ method: 'POST' }), res);
+  assert.equal(res.statusCode, 405);
 });
 
 console.log('\nDrive id from a setting');

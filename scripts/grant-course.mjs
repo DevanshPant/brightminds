@@ -47,7 +47,7 @@ if (!email) {
 }
 
 const { adminAuth, adminDb } = await import('../api/_lib/firebaseAdmin.js');
-const { getCourse } = await import('../api/_lib/courses.js');
+const { getCourse, whatsappLinkFor } = await import('../api/_lib/courses.js');
 const auth = adminAuth();
 const db = adminDb();
 
@@ -115,7 +115,7 @@ await ref.set({
   paidAt: now.toISOString(),
   videoAccessExpiresAt: expires.toISOString(),
   source: 'complimentary',
-  whatsappLink: process.env.WHATSAPP_COMMUNITY_LINK || null,
+  whatsappLink: whatsappLinkFor(course.id),
   receiptEmailSent: false,
   adminEmailSent: false,
   grantedAt: now.toISOString(),

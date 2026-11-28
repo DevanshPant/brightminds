@@ -30,13 +30,11 @@ export type Course = {
    * Without it the course simply shows no countdown.
    */
   startsOnISO?: string;
-  /**
-   * Real seat cap, matched by the same number in api/_lib/courses.js. The page
-   * shows how many of these are actually taken, counted from paid enrolments,
-   * and the server refuses checkout once they are gone. Leave it out for a
-   * course that is not capped.
+  /*
+   * Seat caps live in api/_lib/courses.js only. Anything in this file is
+   * compiled into the public JavaScript, so a cap set here could be read by
+   * anyone who opens the page source.
    */
-  seatCap?: number;
   highlights: { title: string; description: string }[];
   curriculum: { module: string; points: string[] }[];
   outcomes: string[];
@@ -58,9 +56,11 @@ export const COURSES: Course[] = [
     duration: '4 months',
     mode: 'Online or offline at Ahilyanagar',
     eligibility: 'Class 11, Class 12 & 12th-pass aspirants',
+    // True: the server enforces a cap and refuses checkout once it is reached.
+    seats: 'Limited seats per batch',
     startsOn: '21 Dec 2026',
-    startsOnISO: '2026-12-21',
-    seatCap: 60,
+    // Midnight IST unless a class time is given, e.g. 2026-12-21T17:00:00+05:30
+    startsOnISO: '2026-12-21T00:00:00+05:30',
     highlights: [
       {
         title: 'Mathematics',
@@ -169,7 +169,7 @@ export const COURSES: Course[] = [
     eligibility: 'Class 11, 12 & 12th-pass aspirants',
     seats: 'Limited seats per batch',
     startsOn: '27 Sept 2026',
-    startsOnISO: '2026-09-27',
+    startsOnISO: '2026-09-27T00:00:00+05:30',
     highlights: [
       {
         title: 'Paper I - Mathematics',

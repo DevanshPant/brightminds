@@ -1,8 +1,10 @@
 import { FieldValue } from 'firebase-admin/firestore';
 import { adminDb } from './firebaseAdmin.js';
 import { sendEnrollmentEmails } from './email.js';
+import { whatsappLinkFor } from './courses.js';
 
-export const getWhatsappLink = () => process.env.WHATSAPP_COMMUNITY_LINK || null;
+/** The community invite for the course this student bought. */
+export const getWhatsappLink = (courseId) => whatsappLinkFor(courseId);
 
 /**
  * Sequential, human-readable receipt numbers (BM-2026-0001) produced inside the
@@ -67,7 +69,7 @@ export async function fulfillOrder({ orderId, paymentId, source }) {
       razorpayPaymentId: paymentId,
       paidAt,
       source: source || 'checkout',
-      whatsappLink: getWhatsappLink(),
+      whatsappLink: getWhatsappLink(order.courseId),
       whatsappJoined: false,
       createdAt: FieldValue.serverTimestamp(),
     };

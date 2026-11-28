@@ -51,6 +51,16 @@ const { buildReceiptEmail, buildAdminEmail } = await import('../api/_lib/email.j
 const auth = adminAuth();
 const db = adminDb();
 
+// The test enrolment consumes a receipt number. Remember the counter as it is
+// now, so it can be put back exactly. Deleting it instead would restart real
+// receipts at BM-YYYY-0001 and hand a paying student a number already issued.
+const counterRef = db.collection('counters').doc('receipts');
+const counterBefore = await counterRef.get();
+const restoreCounter = async () => {
+  if (counterBefore.exists) await counterRef.set(counterBefore.data());
+  else await counterRef.delete().catch(() => {});
+};
+
 const STUDENT = 'bm-golive-' + Date.now();
 const ORDER = 'order_golive_' + Date.now();
 const cleanup = [];
@@ -178,8 +188,8 @@ try {
   console.log(`\n  ${R}ERROR${X} ${error.message}`);
 } finally {
   for (const fn of cleanup.reverse()) await fn();
-  await db.collection('counters').doc('receipts').delete().catch(() => {});
-  console.log(`${D}cleaned up ${cleanup.length} records and reset the receipt counter${X}`);
+  await restoreCounter();
+  console.log(`${D}cleaned up ${cleanup.length} records and restored the receipt counter${X}`);
 }
 
 console.log('');

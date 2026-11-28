@@ -1,21 +1,16 @@
 import { useEffect, useState } from 'react';
 
+/**
+ * All the page is told about a course: whether its batch has filled.
+ *
+ * Enrolment numbers are not public, so they are not here. If the request fails
+ * the page behaves as though no batch is full, which is the safe direction:
+ * checkout itself still refuses a full batch.
+ */
 export type CourseStat = {
-  enrolled: number;
-  recent?: number;
-  recentDays?: number;
-  seatCap: number | null;
-  seatsLeft: number | null;
   full: boolean;
 };
 
-/**
- * Real enrolment numbers for the public course cards.
- *
- * These come from paid enrolments in the database, so a card never claims a
- * student who does not exist. If the request fails the card simply shows no
- * numbers, which is the right failure: silence rather than a made-up figure.
- */
 export const useCourseStats = () => {
   const [stats, setStats] = useState<Record<string, CourseStat> | null>(null);
 
@@ -28,7 +23,7 @@ export const useCourseStats = () => {
         if (!cancelled) setStats(data.courses || null);
       })
       .catch((err) => {
-        console.warn('Could not load course numbers:', err);
+        console.warn('Could not load course status:', err);
       });
 
     return () => {
