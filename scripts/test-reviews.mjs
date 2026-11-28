@@ -209,6 +209,134 @@ await test('50 reviews do not crawl at an unreasonable pace', () => {
   assert.ok(seconds >= 300 && seconds <= 600, `${seconds}s for 50 cards`);
 });
 
+console.log('\nImporting reviews people have sent');
+
+const { parseCsv, rowToReview, mergeReviews, reviewId, normaliseSource } = await import('../src/lib/reviewImport.js');
+
+const row = (over = {}) => ({
+  name: 'Test Person', role: 'Parent', branch: 'Karad', rating: '5',
+  review: 'A perfectly ordinary positive review written for the importer tests.',
+  consent: 'yes', from: 'test fixture', ...over,
+});
+
+await test('a complete row becomes a review that passes every site rule', () => {
+  const { review } = rowToReview(row());
+  assert.ok(review);
+  assert.deepEqual(reviewProblems(review), []);
+  assert.equal(review.source, 'karad');
+  assert.equal(review.consent, true);
+});
+
+await test('rows without consent are left out, with the reason', () => {
+  for (const consent of ['', 'no', 'maybe']) {
+    const r = rowToReview(row({ consent }));
+    assert.equal(r.review, undefined, `consent "${consent}"`);
+    assert.match(r.skipped, /consent/);
+  }
+});
+
+await test('a rating below 4 is left out and says why', () => {
+  for (const rating of ['1', '2', '3']) {
+    const r = rowToReview(row({ rating }));
+    assert.equal(r.review, undefined);
+    assert.match(r.skipped, /below 4/);
+  }
+  assert.ok(rowToReview(row({ rating: '4' })).review);
+  assert.ok(rowToReview(row({ rating: '5 stars' })).review, 'a rating written as "5 stars" still reads');
+});
+
+await test('a row with nothing saying where it came from is left out', () => {
+  const r = rowToReview(row({ from: '' }));
+  assert.equal(r.review, undefined);
+  assert.match(r.skipped, /collected/);
+  assert.ok(rowToReview(row({ from: '' }), { from: 'WhatsApp' }).review, 'a --from default is accepted');
+});
+
+await test('missing name, text or an unknown branch are each reported', () => {
+  assert.match(rowToReview(row({ name: '' })).skipped, /name/);
+  assert.match(rowToReview(row({ review: '' })).skipped, /text/);
+  assert.match(rowToReview(row({ branch: 'Mars' })).skipped, /branch or course/);
+});
+
+await test('branches and courses are recognised however they are written', () => {
+  assert.equal(normaliseSource('Ahilyanagar'), 'ahilyanagar');
+  assert.equal(normaliseSource('Branch 1'), 'ahilyanagar');
+  assert.equal(normaliseSource('KARAD branch'), 'karad');
+  assert.equal(normaliseSource('Branch 2'), 'karad');
+  assert.equal(normaliseSource('Online course'), 'online');
+  assert.equal(normaliseSource('NDA Mission'), 'online');
+  assert.equal(normaliseSource('somewhere else'), null);
+});
+
+await test('a long dash is swapped for a hyphen, and nothing else is changed', () => {
+  const r = rowToReview(row({ review: `Great teachers ${EM} very supportive, and the notes ${EN} really clear.` }));
+  assert.ok(r.review);
+  assert.equal(hasLongDash(r.review.text), false);
+  assert.match(r.review.text, /Great teachers - very supportive/);
+  assert.deepEqual(r.fixed, ['replaced a long dash with a hyphen']);
+});
+
+await test('text is not otherwise reworded', () => {
+  const original = 'Honestly the best decision we made for Rahul, the doubt sessions were brilliant!';
+  assert.equal(rowToReview(row({ review: original })).review.text, original);
+});
+
+await test('the same review gets the same id, so importing twice adds nothing', () => {
+  const a = rowToReview(row()).review;
+  const b = rowToReview(row()).review;
+  assert.equal(a.id, b.id);
+  assert.equal(a.id, reviewId('Test Person', a.text));
+  const first = mergeReviews([], [a]);
+  const second = mergeReviews(first.merged, [b]);
+  assert.equal(second.added.length, 0);
+  assert.equal(second.duplicates.length, 1);
+  assert.equal(second.merged.length, 1);
+});
+
+await test('different people saying the same words are kept apart', () => {
+  assert.notEqual(rowToReview(row({ name: 'Asha' })).review.id, rowToReview(row({ name: 'Ravi' })).review.id);
+});
+
+await test('merging keeps what is already there, in order, and appends the new', () => {
+  const existing = [rowToReview(row({ name: 'First' })).review];
+  const { merged, added } = mergeReviews(existing, [rowToReview(row({ name: 'Second' })).review]);
+  assert.deepEqual(merged.map((r) => r.name), ['First', 'Second']);
+  assert.equal(added.length, 1);
+});
+
+await test('CSV: quoted commas, quotes and new lines inside a review survive', () => {
+  const csv = 'name,branch,rating,review,consent,from\n'
+    + '"Asha, K",Karad,5,"She said ""wonderful"", and\nmeant it.",yes,form\n';
+  const [r] = parseCsv(csv);
+  assert.equal(r.name, 'Asha, K');
+  assert.equal(r.review, 'She said "wonderful", and\nmeant it.');
+});
+
+await test('CSV: Windows line endings, a byte order mark and blank lines are handled', () => {
+  const csv = `${String.fromCharCode(0xfeff)}Name,Branch,Rating,Review,Consent,From\r\nAsha,Karad,5,Lovely classes for us all,yes,form\r\n\r\n`;
+  const rows = parseCsv(csv);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].name, 'Asha', 'headers are matched ignoring case');
+});
+
+await test('CSV: friendly column names are understood', () => {
+  const [r] = parseCsv('Full Name,Centre,Stars,Feedback,Permission,Collected From\nAsha,Karad,5,A lovely place to learn and grow,yes,Google\n');
+  const out = rowToReview(r);
+  assert.ok(out.review, out.skipped);
+  assert.equal(out.review.from, 'Google');
+});
+
+await test('an empty file or a header with no rows gives no rows', () => {
+  assert.deepEqual(parseCsv(''), []);
+  assert.deepEqual(parseCsv('name,branch,rating,review,consent,from\n'), []);
+});
+
+await test('the shipped template has the columns and no invented rows', async () => {
+  const text = await readFile(path.join(root, 'scripts/reviews-template.csv'), 'utf8');
+  assert.deepEqual(parseCsv(text), [], 'the template must not contain example reviews');
+  assert.match(text, /^name,role,branch,rating,review,consent,from/);
+});
+
 console.log('\nThe data that will actually ship');
 
 await test('src/data/reviews.json parses and every entry passes every rule', async () => {
