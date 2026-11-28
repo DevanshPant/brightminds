@@ -37,8 +37,10 @@
     "test:launch": "node scripts/test-launch.mjs",
     "test:scale": "node scripts/test-scale.mjs",
     "test:regression": "node scripts/test-regression.mjs",
-    "test:live": "npm run test:regression && npm run test:launch && npm run test:scale && npm run test:auth && npm run test:enrolment && npm run test:videos",
-    "import:reviews": "node scripts/import-reviews.mjs"
+    "test:live": "npm run test:regression && npm run test:email && npm run test:launch && npm run test:scale && npm run test:auth && npm run test:enrolment && npm run test:videos",
+    "import:reviews": "node scripts/import-reviews.mjs",
+    "send:test-emails": "node scripts/send-test-emails.mjs",
+    "test:email": "node scripts/test-email-flow.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

@@ -179,3 +179,28 @@ export async function buildEnrolmentWorkbook() {
     perCourse,
   };
 }
+
+/**
+ * The same workbook with no students in it: identical tabs, columns, header
+ * styling and totals row, zero data rows.
+ *
+ * For checking that the attachment reaches the admin and opens correctly,
+ * without sending anyone's real details anywhere. Built from the same
+ * writeSheet and the same course list as buildEnrolmentWorkbook, so what it
+ * proves about the format is true of the real thing.
+ */
+export async function buildBlankWorkbook() {
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'BrightMinds';
+  wb.created = new Date();
+
+  writeSheet(wb, 'All Students', []);
+  for (const course of Object.values(COURSES)) writeSheet(wb, course.title, []);
+
+  const buffer = await wb.xlsx.writeBuffer();
+  return {
+    buffer: Buffer.from(buffer),
+    filename: `brightminds-students-BLANK-TEST-${new Date().toISOString().slice(0, 10)}.xlsx`,
+    tabs: wb.worksheets.map((s) => s.name),
+  };
+}
