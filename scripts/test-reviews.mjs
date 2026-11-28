@@ -228,6 +228,8 @@ await test('the review components and rules contain no long dash', async () => {
     'src/lib/reviewRules.d.ts',
     'src/components/ReviewsMarquee.tsx',
     'src/components/ReviewsSection.tsx',
+    'src/dev/sampleReviews.ts',
+    'src/dev/ReviewsPreview.tsx',
   ]) {
     const text = await readFile(path.join(root, file), 'utf8');
     assert.equal(hasLongDash(text), false, file);
