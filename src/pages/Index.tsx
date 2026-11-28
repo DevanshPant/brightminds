@@ -4,6 +4,7 @@ import AboutSection from '@/components/AboutSection';
 import CoursesSection from '@/components/CoursesSection';
 import ProgramsSection from '@/components/ProgramsSection';
 import WhyUsSection from '@/components/WhyUsSection';
+import ReviewsSection from '@/components/ReviewsSection';
 import ContactSection from '@/components/ContactSection';
 import Footer from '@/components/Footer';
 
@@ -16,6 +17,7 @@ const Index = () => {
       <CoursesSection />
       <ProgramsSection />
       <WhyUsSection />
+      <ReviewsSection />
       <ContactSection />
       <Footer />
     </div>

@@ -291,3 +291,49 @@ html {
 ::-webkit-scrollbar-thumb:hover {
   background: hsl(35 100% 55%);
 }
+
+/* ── Reviews strip ───────────────────────────────────────────────────────── */
+/* The track holds the reviews twice, so sliding it left by exactly half its
+   width lands on an identical frame and the loop has no visible seam. */
+@keyframes reviews-marquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+.reviews-marquee {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+}
+
+.reviews-track {
+  display: flex;
+  width: max-content;
+  animation: reviews-marquee var(--reviews-duration, 60s) linear infinite;
+  will-change: transform;
+}
+
+/* Stops while a mouse is over it, while a card has KEYBOARD focus, while a
+   finger is down, and while the full review is open. :focus-visible rather than
+   :focus-within, so clicking a card with a mouse does not leave it frozen. */
+.reviews-marquee:hover .reviews-track,
+.reviews-marquee:has(:focus-visible) .reviews-track,
+.reviews-marquee[data-paused="true"] .reviews-track {
+  animation-play-state: paused;
+}
+
+/* Someone who has asked their device for less motion gets a strip they scroll
+   themselves, rather than one that moves on its own. */
+@media (prefers-reduced-motion: reduce) {
+  .reviews-marquee {
+    overflow-x: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .reviews-track {
+    animation: none;
+  }
+  .reviews-track [data-clone="true"] {
+    display: none;
+  }
+}
