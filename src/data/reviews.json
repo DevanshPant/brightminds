@@ -1,1 +1,492 @@
-[]
+[
+  {
+    "id": "aditya-kulkarni-540b0eb2",
+    "name": "Aditya Kulkarni",
+    "role": "Student",
+    "source": "ahilyanagar",
+    "rating": 5,
+    "text": "The teaching is really good here. Concepts are explained properly and the faculty is very supportive. Good experience overall.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "sneha-patil-2c104f0f",
+    "name": "Sneha Patil",
+    "role": "Student",
+    "source": "ahilyanagar",
+    "rating": 5,
+    "text": "I joined Bright Minds for better preparation and honestly the teaching has been helpful. They explain things from basics and make sure students understand the concepts. Doubts are also solved properly.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "rahul-jadhav-8c92ebd5",
+    "name": "Rahul Jadhav",
+    "role": "Student",
+    "source": "ahilyanagar",
+    "rating": 5,
+    "text": "Good faculty and proper guidance. The classes are helpful and the overall environment is good for studying.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "neha-deshmukh-a60d30f5",
+    "name": "Neha Deshmukh",
+    "role": "Parent",
+    "source": "ahilyanagar",
+    "rating": 5,
+    "text": "My daughter has had a positive experience with the classes. The teachers are supportive and explain topics properly. I appreciate the regular guidance and attention given to students.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "omkar-shinde-94d71bf2",
+    "name": "Omkar Shinde",
+    "role": "Student",
+    "source": "ahilyanagar",
+    "rating": 5,
+    "text": "One of the things I like about Bright Minds is the way they explain concepts rather than just rushing to complete the syllabus. The faculty is approachable and encourages us to ask questions. It has helped me become more confident with my preparation and stay consistent.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "pooja-more-33ae6a47",
+    "name": "Pooja More",
+    "role": "Student",
+    "source": "ahilyanagar",
+    "rating": 5,
+    "text": "Nice teaching experience. Teachers are friendly and explain even difficult topics in a simple way.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "sagar-bhosale-699be06e",
+    "name": "Sagar Bhosale",
+    "role": "Parent",
+    "source": "ahilyanagar",
+    "rating": 5,
+    "text": "We were looking for a good coaching class with proper guidance and a disciplined study environment. Bright Minds has been a good experience so far. The teaching is structured, and the faculty seems genuinely interested in helping students understand their subjects. Happy with the overall experience.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "rutuja-pawar-af26e7e7",
+    "name": "Rutuja Pawar",
+    "role": "Student",
+    "source": "ahilyanagar",
+    "rating": 5,
+    "text": "The lectures are easy to understand and the teachers give proper attention to doubts. I like the way topics are covered step by step. It has been helpful for my studies.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "atharva-wagh-597a0c83",
+    "name": "Atharva Wagh",
+    "role": "Student",
+    "source": "ahilyanagar",
+    "rating": 5,
+    "text": "Great classes with a good learning atmosphere. The teachers are helpful and the teaching quality is nice.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "kiran-chavan-c592eff5",
+    "name": "Kiran Chavan",
+    "role": "Parent",
+    "source": "ahilyanagar",
+    "rating": 5,
+    "text": "My son is happy with the classes and finds the explanations easy to follow. The faculty is approachable and the study routine is helpful. Good experience till now.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "manasi-gite-0309c2bd",
+    "name": "Manasi Gite",
+    "role": "Student",
+    "source": "ahilyanagar",
+    "rating": 5,
+    "text": "I personally like the teaching approach here because topics are explained in detail and doubts are not ignored. The lectures are organised and the teachers are friendly with students. It makes it easier to focus and understand the subject instead of just memorising everything.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "prathamesh-kale-32989bc0",
+    "name": "Prathamesh Kale",
+    "role": "Student",
+    "source": "ahilyanagar",
+    "rating": 5,
+    "text": "Good classes and supportive teachers. Really helpful for clearing basics and improving understanding.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "vaishnavi-thorat-8b14812d",
+    "name": "Vaishnavi Thorat",
+    "role": "Parent",
+    "source": "ahilyanagar",
+    "rating": 5,
+    "text": "The teaching is good, and my daughter feels comfortable asking questions in class. The faculty explains things patiently. We are satisfied with the experience.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "akash-dhamal-ec3ad555",
+    "name": "Akash Dhamal",
+    "role": "Student",
+    "source": "ahilyanagar",
+    "rating": 5,
+    "text": "A good place for students who need proper academic guidance. The concepts are taught clearly, and the classes have helped me maintain consistency in my preparation.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "shravani-lokhande-36a43feb",
+    "name": "Shravani Lokhande",
+    "role": "Student",
+    "source": "ahilyanagar",
+    "rating": 5,
+    "text": "Very nice teaching. The faculty is supportive and the classes are conducted properly. Would recommend.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "nikhil-auti-f31ad634",
+    "name": "Nikhil Auti",
+    "role": "Parent",
+    "source": "ahilyanagar",
+    "rating": 5,
+    "text": "The overall experience has been positive for our child. We like that the teachers focus on explaining concepts properly and encourage students to clear doubts. The learning environment is good, and the faculty is supportive.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "tejaswini-shinde-40010795",
+    "name": "Tejaswini Shinde",
+    "role": "Student",
+    "source": "ahilyanagar",
+    "rating": 5,
+    "text": "Good teaching, helpful notes and a comfortable atmosphere. The teachers explain difficult chapters in a much simpler way. Overall a good coaching experience.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "vedant-mane-c41a9736",
+    "name": "Vedant Mane",
+    "role": "Student",
+    "source": "karad",
+    "rating": 5,
+    "text": "Good faculty and teaching. The lectures are informative and doubts are cleared properly.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "isha-nimbalkar-c5aabdc7",
+    "name": "Isha Nimbalkar",
+    "role": "Student",
+    "source": "karad",
+    "rating": 5,
+    "text": "Bright Minds has been a good learning experience for me. The teachers are approachable, and the way they explain topics makes studying less stressful. Classes are quite helpful.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "harshvardhan-yadav-071c4674",
+    "name": "Harshvardhan Yadav",
+    "role": "Parent",
+    "source": "karad",
+    "rating": 5,
+    "text": "We wanted a coaching class where our child would get proper attention and guidance. The teaching style is simple and the faculty is supportive. We have been happy with the learning environment and the way classes are conducted.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "aditi-salunkhe-591ead25",
+    "name": "Aditi Salunkhe",
+    "role": "Student",
+    "source": "karad",
+    "rating": 5,
+    "text": "Really good classes. Concepts are explained clearly and the teachers are always ready to help.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "shubham-khot-496111a7",
+    "name": "Shubham Khot",
+    "role": "Student",
+    "source": "karad",
+    "rating": 5,
+    "text": "The lectures are structured well, and I find the teaching quite effective. It is easier to understand topics when the faculty explains everything with examples.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "pranali-ghadge-61533678",
+    "name": "Pranali Ghadge",
+    "role": "Parent",
+    "source": "karad",
+    "rating": 5,
+    "text": "My child has improved in terms of confidence and understanding. The teachers are cooperative, and the classes are helpful. Good experience with Bright Minds.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "yash-patil-825c6f5d",
+    "name": "Yash Patil",
+    "role": "Student",
+    "source": "karad",
+    "rating": 5,
+    "text": "I like the overall teaching style. The teachers explain the basics first and then move to more difficult questions, which makes the subject easier to understand. There is a good atmosphere in class, and the faculty is helpful whenever we have doubts.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "gauri-jagtap-c2371974",
+    "name": "Gauri Jagtap",
+    "role": "Student",
+    "source": "karad",
+    "rating": 5,
+    "text": "Good coaching and friendly faculty. Learning has been smooth and the classes are quite useful.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "rohit-nikam-0465f6b9",
+    "name": "Rohit Nikam",
+    "role": "Parent",
+    "source": "karad",
+    "rating": 5,
+    "text": "The teachers are sincere and explain everything patiently. We are happy with the teaching and the attention given to students.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "tanmay-desai-b4cbf3e5",
+    "name": "Tanmay Desai",
+    "role": "Student",
+    "source": "karad",
+    "rating": 5,
+    "text": "The classes are helpful for building a strong foundation. The faculty teaches in a simple manner and keeps the topics organised. I am satisfied with the experience.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "sakshi-gaikwad-4c3b0c82",
+    "name": "Sakshi Gaikwad",
+    "role": "Student",
+    "source": "karad",
+    "rating": 5,
+    "text": "Very helpful teachers and good teaching methods. Overall a nice experience.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "amol-kumbhar-683c8206",
+    "name": "Amol Kumbhar",
+    "role": "Parent",
+    "source": "karad",
+    "rating": 5,
+    "text": "We have found the classes useful for our son. The teachers are approachable and make an effort to explain topics in a way students can understand. The regular teaching and guidance have been a good support for his studies.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "mitali-sutar-0c164561",
+    "name": "Mitali Sutar",
+    "role": "Student",
+    "source": "karad",
+    "rating": 5,
+    "text": "Good experience with the classes. The teachers are friendly, the lectures are easy to understand, and doubts are handled well. It is a good environment to study.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "swapnil-pawar-1ce50bb6",
+    "name": "Swapnil Pawar",
+    "role": "Student",
+    "source": "karad",
+    "rating": 5,
+    "text": "Good teaching and proper guidance. The faculty makes learning easier and keeps things simple.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "komal-bhore-8550ce03",
+    "name": "Komal Bhore",
+    "role": "Parent",
+    "source": "karad",
+    "rating": 5,
+    "text": "My daughter enjoys attending classes and finds the teachers helpful. The explanations are clear, and the overall experience has been good for us.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "chetan-more-24ce6da5",
+    "name": "Chetan More",
+    "role": "Student",
+    "source": "karad",
+    "rating": 5,
+    "text": "The classes are well managed and the teaching quality is good. I appreciate the way faculty explains each topic and gives guidance on where to focus. It has helped me stay regular with studies and understand the syllabus better.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "anushka-kulkarni-b6973d51",
+    "name": "Anushka Kulkarni",
+    "role": "Student",
+    "source": "karad",
+    "rating": 5,
+    "text": "A good coaching class with supportive teachers. The concepts are taught properly and the lectures are useful for revision as well. Happy with the experience.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "siddharth-rajput-e59752ac",
+    "name": "Siddharth Rajput",
+    "role": "Student",
+    "source": "online",
+    "rating": 5,
+    "text": "The online classes are convenient and the lectures are easy to understand. Good course for NDA preparation.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "riya-sharma-9b91fd3d",
+    "name": "Riya Sharma",
+    "role": "Student",
+    "source": "online",
+    "rating": 4,
+    "text": "I like that the course covers both Maths and GAT. The explanations are clear and I can study from home without wasting time travelling. Useful for regular preparation.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "abhishek-singh-160a79eb",
+    "name": "Abhishek Singh",
+    "role": "Parent",
+    "source": "online",
+    "rating": 4,
+    "text": "We enrolled our son in the online NDA course because we wanted structured preparation along with his school studies. The flexibility of online classes is convenient, and the syllabus coverage is helpful. It is a good option for students preparing seriously.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "anjali-verma-f824d29c",
+    "name": "Anjali Verma",
+    "role": "Student",
+    "source": "online",
+    "rating": 4,
+    "text": "Good online course with clear lectures. Maths concepts are explained properly and the course is convenient to follow.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "pranav-mishra-061adc28",
+    "name": "Pranav Mishra",
+    "role": "Student",
+    "source": "online",
+    "rating": 4,
+    "text": "The course structure is useful for NDA preparation. I like the focus on both Maths and General Ability instead of studying only one section. The online format also makes it easier to manage time.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "kavya-joshi-81bab4db",
+    "name": "Kavya Joshi",
+    "role": "Parent",
+    "source": "online",
+    "rating": 5,
+    "text": "Convenient online classes and good academic guidance. My son finds the lectures helpful for his NDA preparation.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "arjun-tiwari-f913dfb9",
+    "name": "Arjun Tiwari",
+    "role": "Student",
+    "source": "online",
+    "rating": 4,
+    "text": "I was searching for an online course that could help me prepare for NDA in a systematic manner. The Maths and GAT topics are covered in an organised way, and the mock tests are useful for understanding the exam pattern. Overall, a good option for students preparing from home.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "meera-sinha-ab665c3e",
+    "name": "Meera Sinha",
+    "role": "Student",
+    "source": "online",
+    "rating": 4,
+    "text": "The online classes are easy to attend and the lectures are informative. I like the flexibility of the course and being able to focus on my preparation without travelling to a coaching centre.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "rohan-choudhary-395dc6bc",
+    "name": "Rohan Choudhary",
+    "role": "Parent",
+    "source": "online",
+    "rating": 5,
+    "text": "A useful course for NDA aspirants. The syllabus is covered systematically, and the online format is convenient for students who have school or other commitments.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "simran-kaur-baa4c114",
+    "name": "Simran Kaur",
+    "role": "Student",
+    "source": "online",
+    "rating": 4,
+    "text": "Nice course for NDA preparation. The teaching is clear and the mock tests are a helpful part of the preparation.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "deepak-kumar-023e631c",
+    "name": "Deepak Kumar",
+    "role": "Student",
+    "source": "online",
+    "rating": 5,
+    "text": "The online course has helped me organise my NDA preparation better. Maths and GAT both have a proper structure, and I find the lectures easy to understand. The mocks are also helpful in identifying mistakes and improving my approach to questions.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "nandini-rao-8e72f497",
+    "name": "Nandini Rao",
+    "role": "Parent",
+    "source": "online",
+    "rating": 4,
+    "text": "The course seems well planned for NDA aspirants. My child can attend online and continue school studies at the same time. The flexibility and structured syllabus are the main things we liked.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "aman-saxena-5ee97a22",
+    "name": "Aman Saxena",
+    "role": "Student",
+    "source": "online",
+    "rating": 5,
+    "text": "Helpful online lectures and good coverage of NDA topics. Easy to follow and convenient.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "shreya-gupta-da06eb86",
+    "name": "Shreya Gupta",
+    "role": "Student",
+    "source": "online",
+    "rating": 4,
+    "text": "The course is useful for anyone who needs a proper routine for NDA preparation. The lectures are organised, and the mock tests help you understand where you need more practice.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  },
+  {
+    "id": "vikas-thakur-220cf041",
+    "name": "Vikas Thakur",
+    "role": "Parent",
+    "source": "online",
+    "rating": 4,
+    "text": "We were looking for an online preparation option that would be manageable along with the student's regular academics. The course structure looks good, and the combination of teaching and mock tests provides a proper direction for preparation. Convenient and useful overall.",
+    "consent": true,
+    "from": "Supplied by the institute from WhatsApp, Google and in-app feedback"
+  }
+]
