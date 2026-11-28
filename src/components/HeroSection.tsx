@@ -15,7 +15,11 @@ const HeroSection = () => {
   return (
     <section
       id="home"
-      className="relative min-h-screen flex items-center justify-center overflow-hidden pt-20"
+      // The top padding has to clear the fixed navbar PLUS the announcement strip
+      // above it, which wraps to two lines on a phone. It used to be pt-20, sized
+      // for the navbar alone; the badge removed from this hero was what kept the
+      // heading from sliding underneath.
+      className="relative min-h-screen flex items-center justify-center overflow-hidden pt-44 sm:pt-32 pb-12"
     >
       {/* Background */}
       <div className="absolute inset-0 bg-gradient-hero" />
@@ -37,12 +41,6 @@ const HeroSection = () => {
       />
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-        {/* Badge */}
-        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 mb-8 animate-fade-up">
-          <span className="w-2 h-2 bg-primary rounded-full animate-pulse" />
-          <span className="text-sm font-medium text-foreground">Classes 7-10 Foundation</span>
-        </div>
-
         {/* Main Heading with Typing Effect */}
         <h1 className="font-display text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-bold text-foreground mb-6 tracking-tight">
           <span className="inline-block min-h-[1.2em]">
