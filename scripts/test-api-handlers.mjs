@@ -18,6 +18,8 @@ process.env.WHATSAPP_COMMUNITY_LINK_NDA_MISSION = 'https://chat.whatsapp.com/TES
 
 const timeHandler = (await import('../api/time.js')).default;
 const { whatsappLinkFor, COURSES } = await import('../api/_lib/courses.js');
+const { sendWithRetry, isRetryable } = await import('../api/_lib/email.js');
+const { memoizeFor } = await import('../api/_lib/drive.js');
 const createOrder = (await import('../api/create-order.js')).default;
 const verifyPayment = (await import('../api/verify-payment.js')).default;
 const webhook = (await import('../api/razorpay-webhook.js')).default;
@@ -399,6 +401,137 @@ await test('rejects a POST with 405', () => {
   const res = mockRes();
   timeHandler(mockReq({ method: 'POST' }), res);
   assert.equal(res.statusCode, 405);
+});
+
+console.log('\nEmail under a burst of purchases');
+
+const noWait = () => Promise.resolve();
+const rateLimited = () => ({ data: null, error: { statusCode: 429, name: 'rate_limit_exceeded', message: 'Too many requests' } });
+
+await test('a rate limit is retried until the email goes through', async () => {
+  let calls = 0;
+  const response = await sendWithRetry(
+    async () => (++calls < 3 ? rateLimited() : { data: { id: 'ok' }, error: null }),
+    { sleep: noWait },
+  );
+  assert.equal(calls, 3);
+  assert.equal(response.data.id, 'ok');
+  assert.equal(response.error, null);
+});
+
+await test('it gives up after the retries and returns the error unchanged', async () => {
+  let calls = 0;
+  const response = await sendWithRetry(async () => { calls += 1; return rateLimited(); }, { retries: 3, sleep: noWait });
+  assert.equal(calls, 4, 'one attempt plus three retries');
+  assert.equal(response.error.statusCode, 429, 'the caller still sees the error to handle');
+});
+
+await test('a permanent failure is not retried', async () => {
+  let calls = 0;
+  const response = await sendWithRetry(
+    async () => { calls += 1; return { data: null, error: { statusCode: 422, message: 'Invalid from address' } }; },
+    { sleep: noWait },
+  );
+  assert.equal(calls, 1, 'retrying a bad address only delays the same failure');
+  assert.equal(response.error.statusCode, 422);
+});
+
+await test('a thrown network error that is retryable is retried, and rethrown if it persists', async () => {
+  let calls = 0;
+  await assert.rejects(
+    sendWithRetry(async () => { calls += 1; const e = new Error('upstream'); e.statusCode = 503; throw e; }, { retries: 2, sleep: noWait }),
+    /upstream/,
+  );
+  assert.equal(calls, 3);
+});
+
+await test('a thrown error that is not retryable is rethrown at once', async () => {
+  let calls = 0;
+  await assert.rejects(
+    sendWithRetry(async () => { calls += 1; throw new Error('bad request'); }, { sleep: noWait }),
+    /bad request/,
+  );
+  assert.equal(calls, 1);
+});
+
+await test('a first-time success makes exactly one call and no waiting', async () => {
+  let calls = 0, waits = 0;
+  await sendWithRetry(async () => { calls += 1; return { data: {}, error: null }; }, { sleep: async () => { waits += 1; } });
+  assert.equal(calls, 1);
+  assert.equal(waits, 0);
+});
+
+await test('the delay grows with each retry, so a crowd spreads out', async () => {
+  const waits = [];
+  await sendWithRetry(async () => rateLimited(), { retries: 3, baseMs: 600, sleep: async (ms) => { waits.push(ms); } });
+  assert.equal(waits.length, 3);
+  assert.ok(waits[0] >= 600 && waits[0] < 850, `first wait ${waits[0]}`);
+  assert.ok(waits[1] >= 1200 && waits[1] < 1450, `second wait ${waits[1]}`);
+  assert.ok(waits[2] >= 2400 && waits[2] < 2650, `third wait ${waits[2]}`);
+});
+
+await test('the total wait stays well inside the 30 second function limit', () => {
+  const worst = (600 + 250) + (1200 + 250) + (2400 + 250);
+  assert.ok(worst < 6000, `${worst}ms`);
+});
+
+await test('only rate limits and server errors count as retryable', () => {
+  assert.equal(isRetryable({ statusCode: 429 }), true);
+  assert.equal(isRetryable({ statusCode: 500 }), true);
+  assert.equal(isRetryable({ statusCode: 503 }), true);
+  assert.equal(isRetryable({ name: 'rate_limit_exceeded' }), true);
+  assert.equal(isRetryable({ message: 'Rate limit hit' }), true);
+  assert.equal(isRetryable({ statusCode: 400 }), false);
+  assert.equal(isRetryable({ statusCode: 401 }), false);
+  assert.equal(isRetryable({ statusCode: 422 }), false);
+  assert.equal(isRetryable(undefined), false);
+});
+
+console.log('\nThe course library under a burst of students');
+
+await test('simultaneous requests share one read of Drive', async () => {
+  let reads = 0;
+  const library = memoizeFor(60_000, async () => { reads += 1; await new Promise((r) => setTimeout(r, 20)); return { n: reads }; });
+  const results = await Promise.all(Array.from({ length: 100 }, () => library()));
+  assert.equal(reads, 1, `100 students caused ${reads} Drive reads`);
+  assert.ok(results.every((r) => r.n === 1));
+});
+
+await test('a result is reused until it expires, then read again', async () => {
+  let reads = 0, clock = 1000;
+  const library = memoizeFor(60_000, async () => ({ n: ++reads }), () => clock);
+  assert.equal((await library()).n, 1);
+  clock += 59_000;
+  assert.equal((await library()).n, 1, 'still fresh at 59s');
+  clock += 2_000;
+  assert.equal((await library()).n, 2, 'read again after 60s');
+});
+
+await test('a new upload shows up within the minute', async () => {
+  let videos = ['a'], clock = 0;
+  const library = memoizeFor(60_000, async () => [...videos], () => clock);
+  assert.deepEqual(await library(), ['a']);
+  videos = ['a', 'b'];
+  clock += 61_000;
+  assert.deepEqual(await library(), ['a', 'b']);
+});
+
+await test('a failure is not cached: the next request tries again', async () => {
+  let calls = 0;
+  const library = memoizeFor(60_000, async () => { calls += 1; if (calls === 1) throw new Error('Drive down'); return { ok: true }; });
+  await assert.rejects(library(), /Drive down/);
+  assert.deepEqual(await library(), { ok: true });
+  assert.equal(calls, 2);
+});
+
+await test('if a refresh fails, students keep seeing the last good library', async () => {
+  let calls = 0, clock = 0;
+  const library = memoizeFor(60_000, async () => { calls += 1; if (calls === 2) throw new Error('quota'); return { v: calls }; }, () => clock);
+  assert.deepEqual(await library(), { v: 1 });
+  clock += 61_000;
+  assert.deepEqual(await library(), { v: 1 }, 'served the earlier result instead of an error');
+  clock += 61_000;
+  assert.deepEqual(await library(), { v: 3 }, 'recovers on the next refresh');
 });
 
 console.log('\nDrive id from a setting');

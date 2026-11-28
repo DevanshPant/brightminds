@@ -54,7 +54,7 @@ export const COURSES: Course[] = [
       'Someday, you want to stand on the parade ground wearing the uniform. What are you doing today to get closer? A focused four-month crash course for the NDA written examination, built around a clear study plan, consistent practice and someone to help you stay on track.',
     price: 499,
     duration: '4 months',
-    mode: 'Online or offline at Ahilyanagar',
+    mode: 'Live Online Classes',
     eligibility: 'Class 11, Class 12 & 12th-pass aspirants',
     // True: the server enforces a cap and refuses checkout once it is reached.
     seats: 'Limited seats per batch',
@@ -143,8 +143,8 @@ export const COURSES: Course[] = [
         a: 'No, and anybody who tells you otherwise is not being straight with you. Coaching supports your preparation. The written result, the SSB assessment, medical standards and the final merit are all governed by the official selection process. This course prepares you for the written examination only.',
       },
       {
-        q: 'Is this online or offline?',
-        a: 'Both are available. Classes run live online, and offline at our Ahilyanagar branch. Tell your mentor which you prefer in the community after you register, or ask for guidance if you are unsure which suits you.',
+        q: 'Are the classes online?',
+        a: 'Yes, this course is completely online. Classes run live, so you can join from anywhere with an internet connection, whichever city you are in. Class links and the weekly timetable are shared in the private student community after you enrol.',
       },
       {
         q: 'How do I pay and get confirmation?',

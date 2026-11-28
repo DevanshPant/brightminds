@@ -14,10 +14,13 @@ export const COURSES = {
     currency: 'INR',
     /**
      * Real seat cap. The server counts paid enrolments against it and refuses
-     * checkout once it is reached. Server-only: it is not in the frontend
+     * checkout once it is reached. Set above the expected 100 so the cap is
+     * not what turns away the hundredth student. It is checked when a payment
+     * is started, not when it completes, so a burst right at the limit can
+     * overshoot by a few; paid students are never refused afterwards. Server-only: it is not in the frontend
      * bundle, and the public stats API reveals only whether the batch is full.
      */
-    seatCap: 60,
+    seatCap: 150,
     /** Each course has its own WhatsApp community. */
     whatsappEnv: 'WHATSAPP_COMMUNITY_LINK_NDA_MISSION',
   },

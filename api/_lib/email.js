@@ -44,6 +44,60 @@ export const senderAddress = () => {
 };
 
 let cachedResend = null;
+/**
+ * Whether a failed send is worth trying again: Resend's rate limit (about two
+ * requests a second) and its own server errors. Anything else, such as a bad
+ * address or a rejected sender, would fail identically on every attempt.
+ */
+export const isRetryable = (error) => {
+  const status = Number(error?.statusCode ?? error?.status);
+  return (
+    status === 429
+    || (status >= 500 && status < 600)
+    || error?.name === 'rate_limit_exceeded'
+    || /rate limit|too many requests/i.test(error?.message || '')
+  );
+};
+
+/**
+ * Runs a send, retrying with a growing delay when Resend says to slow down.
+ *
+ * Every purchase sends two emails, so a burst of enrolments, which is what a
+ * launch looks like, goes over the rate limit well before it goes over any
+ * other. Without this the receipt for the unlucky purchases is simply not sent.
+ * Waits about 0.6s, 1.2s, then 2.4s, which fits inside the 30 second function
+ * limit with room to spare, and jitters each wait so a crowd of purchases does
+ * not all come back at the same instant.
+ *
+ * Returns the response exactly as the SDK gave it, error included, so callers
+ * keep their existing handling.
+ */
+export async function sendWithRetry(send, { retries = 3, baseMs = 600, sleep } = {}) {
+  const wait = sleep || ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
+  let attempt = 0;
+
+  for (;;) {
+    let response;
+    let thrown;
+    try {
+      response = await send();
+    } catch (error) {
+      thrown = error;
+    }
+
+    const error = thrown || response?.error;
+    if (!error) return response;
+
+    if (attempt >= retries || !isRetryable(error)) {
+      if (thrown) throw thrown;
+      return response;
+    }
+
+    attempt += 1;
+    await wait(baseMs * 2 ** (attempt - 1) + Math.floor(Math.random() * 250));
+  }
+}
+
 function getResend() {
   const apiKey = env('RESEND_API_KEY');
   if (!apiKey) return null;
@@ -262,12 +316,12 @@ export async function sendSignupEmail(user) {
 
   try {
     const { subject, html } = buildSignupEmail(user);
-    const response = await resend.emails.send({
+    const response = await sendWithRetry(() => resend.emails.send({
       from: senderAddress(),
       to: env('ADMIN_EMAIL', SUPPORT_EMAIL),
       subject,
       html,
-    });
+    }));
     if (response?.error) throw new Error(response.error.message || 'Resend rejected the signup email');
     return { sent: true };
   } catch (error) {
@@ -295,13 +349,13 @@ export async function sendEnrollmentEmails(enrollment) {
   if (enrollment.email) {
     try {
       const { subject, html } = buildReceiptEmail(enrollment);
-      const response = await resend.emails.send({
+      const response = await sendWithRetry(() => resend.emails.send({
         from,
         to: enrollment.email,
         replyTo: adminEmail,
         subject,
         html,
-      });
+      }));
       if (response?.error) throw new Error(response.error.message || 'Resend rejected the receipt email');
       result.studentEmailSent = true;
     } catch (error) {
@@ -327,13 +381,13 @@ export async function sendEnrollmentEmails(enrollment) {
 
   try {
     const { subject, html } = buildAdminEmail(enrollment, result.workbookStats);
-    const response = await resend.emails.send({
+    const response = await sendWithRetry(() => resend.emails.send({
       from,
       to: adminEmail,
       subject,
       html,
       ...(attachments ? { attachments } : {}),
-    });
+    }));
     if (response?.error) throw new Error(response.error.message || 'Resend rejected the admin email');
     result.adminEmailSent = true;
   } catch (error) {

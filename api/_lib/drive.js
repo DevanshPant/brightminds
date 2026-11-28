@@ -138,7 +138,7 @@ async function collectVideos(folderId, chapter, depth, seen) {
  *
  * Returns only ids, names and durations - never a shareable folder URL.
  */
-export async function listCourseLibrary() {
+async function readCourseLibrary() {
   const configured = env('COURSE_DRIVE_FOLDER_ID');
   if (!configured) throw new Error('COURSE_DRIVE_FOLDER_ID is not set.');
 
@@ -176,3 +176,54 @@ export async function listCourseLibrary() {
     downloadable: withVideos.flatMap((s) => s.videos.filter((v) => v.downloadable).map((v) => `${s.name} / ${v.name}`)),
   };
 }
+
+/**
+ * Wraps an async function so that:
+ *   - a result is reused for `ttlMs`
+ *   - callers arriving while it is being fetched share that one fetch, rather
+ *     than each starting their own
+ *   - if a refresh fails and an earlier result exists, the earlier one is served
+ *     instead of the error; with nothing earlier, the error is thrown
+ *
+ * A failure is never cached, so one bad moment from Drive does not become a
+ * minute of "videos are being set up". `now` is injectable for tests.
+ */
+export const memoizeFor = (ttlMs, fn, now = () => Date.now()) => {
+  let value;
+  let hasValue = false;
+  let expiresAt = 0;
+  let inflight = null;
+
+  return () => {
+    if (hasValue && now() < expiresAt) return Promise.resolve(value);
+    if (inflight) return inflight;
+
+    inflight = (async () => {
+      try {
+        const fresh = await fn();
+        value = fresh;
+        hasValue = true;
+        expiresAt = now() + ttlMs;
+        return fresh;
+      } catch (error) {
+        if (hasValue) return value;
+        throw error;
+      } finally {
+        inflight = null;
+      }
+    })();
+
+    return inflight;
+  };
+};
+
+/**
+ * The course library, cached for a minute per server instance.
+ *
+ * Every student who opens their dashboard needs it, and a launch brings a lot
+ * of them at once. Reading Drive afresh for each one would cost several API
+ * calls per student and trip Drive's rate limit just when it matters most. A
+ * minute is short enough that a lesson uploaded to Drive still appears on the
+ * site almost at once.
+ */
+export const listCourseLibrary = memoizeFor(60_000, readCourseLibrary);

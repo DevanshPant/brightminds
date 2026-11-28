@@ -34,7 +34,10 @@
     "check:drive": "node scripts/check-drive.mjs",
     "check:reviews": "node scripts/check-reviews.mjs",
     "test:reviews": "node scripts/test-reviews.mjs",
-    "test:launch": "node scripts/test-launch.mjs"
+    "test:launch": "node scripts/test-launch.mjs",
+    "test:scale": "node scripts/test-scale.mjs",
+    "test:regression": "node scripts/test-regression.mjs",
+    "test:live": "npm run test:regression && npm run test:launch && npm run test:scale && npm run test:auth && npm run test:enrolment && npm run test:videos"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",
