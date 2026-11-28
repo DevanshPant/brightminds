@@ -1,19 +1,19 @@
 import { useState, type CSSProperties } from 'react';
-import { MapPin, Quote, Star, Video } from 'lucide-react';
+import { Quote, Star, Video } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { SOURCE_LABELS, marqueeSeconds, type Review } from '@/lib/reviewRules';
+import { bylineFor, marqueeSeconds, type Review } from '@/lib/reviewRules';
 
+/**
+ * Only online reviews carry a marker. A review from one of the branches says who
+ * wrote it and nothing about where, so no branch name and no map pin is shown.
+ */
 const SourceIcon = ({ source }: { source: Review['source'] }) =>
-  source === 'online' ? (
-    <Video className="w-3.5 h-3.5" aria-hidden="true" />
-  ) : (
-    <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
-  );
+  source === 'online' ? <Video className="w-3.5 h-3.5" aria-hidden="true" /> : null;
 
 const Stars = ({ rating }: { rating: number }) => (
   <span className="inline-flex gap-0.5" role="img" aria-label={`${rating} out of 5 stars`}>
@@ -73,10 +73,7 @@ const ReviewCard = ({ review, clone, onOpen }: CardProps) => (
           <p className="font-semibold text-sm text-foreground truncate">{review.name}</p>
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground truncate">
             <SourceIcon source={review.source} />
-            <span className="truncate">
-              {review.role ? `${review.role} · ` : ''}
-              {SOURCE_LABELS[review.source]}
-            </span>
+            <span className="truncate">{bylineFor(review)}</span>
           </p>
         </div>
       </div>
@@ -154,8 +151,7 @@ const ReviewsMarquee = ({ reviews }: Props) => {
                   <p className="font-semibold text-foreground">{open.name}</p>
                   <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
                     <SourceIcon source={open.source} />
-                    {open.role ? `${open.role} · ` : ''}
-                    {SOURCE_LABELS[open.source]}
+                    <span>{bylineFor(open)}</span>
                   </p>
                 </div>
               </div>

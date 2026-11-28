@@ -17,6 +17,7 @@ import {
   MIN_TEXT,
   SOURCES,
   SOURCE_LABELS,
+  bylineFor,
   hasLongDash,
   isPublishable,
   listProblems,
@@ -361,6 +362,80 @@ await test('the review components and rules contain no long dash', async () => {
   ]) {
     const text = await readFile(path.join(root, file), 'utf8');
     assert.equal(hasLongDash(text), false, file);
+  }
+});
+
+console.log('\nOnline reviews on the course pages');
+
+await test('there are enough online reviews for the course page strip to appear', async () => {
+  const data = JSON.parse(await readFile(path.join(root, 'src/data/reviews.json'), 'utf8'));
+  const online = publishable(data).filter((review) => review.source === 'online');
+  // Below this the strip hides itself, and a shared course link would show no reviews at all.
+  assert.ok(online.length >= MIN_REVIEWS_TO_SHOW, `only ${online.length} online reviews`);
+});
+
+await test('the course page shows the online reviews only, not the branch ones', async () => {
+  const page = await readFile(path.join(root, 'src/pages/CoursePage.tsx'), 'utf8');
+  assert.match(page, /<ReviewsSection[^>]*only="online"/);
+  assert.equal((page.match(/<ReviewsSection/g) || []).length, 1);
+});
+
+await test('the homepage still shows every review', async () => {
+  const home = await readFile(path.join(root, 'src/pages/Index.tsx'), 'utf8');
+  assert.match(home, /<ReviewsSection\s*\/>/);
+});
+
+await test('the section filters by source after the publishable rules, never instead of them', async () => {
+  const section = await readFile(path.join(root, 'src/components/ReviewsSection.tsx'), 'utf8');
+  assert.match(section, /publishable\(source\)\.filter\(/);
+});
+
+await test('the new block on the course page contains no long dash', async () => {
+  const page = await readFile(path.join(root, 'src/pages/CoursePage.tsx'), 'utf8');
+  // The page predates the reviews work; only the block added for it is held to this.
+  const added = page.slice(page.indexOf('What online students say'), page.indexOf('{/* Outcomes */}'));
+  assert.ok(added.length > 0);
+  assert.equal(hasLongDash(added), false);
+});
+
+console.log('\nNo branch names on the page');
+
+await test('a branch review shows who wrote it and nothing else', () => {
+  assert.equal(bylineFor(good({ source: 'karad', role: 'Parent' })), 'Parent');
+  assert.equal(bylineFor(good({ source: 'ahilyanagar', role: 'Student' })), 'Student');
+  assert.equal(bylineFor(good({ source: 'karad', role: undefined })), '');
+});
+
+await test('an online review is still marked as an online course', () => {
+  assert.equal(bylineFor(good({ source: 'online', role: 'Student' })), 'Student · Online Course');
+  assert.match(bylineFor(good({ source: 'online', role: undefined })), /Online Course/);
+});
+
+await test('no line under any shipped review names a branch or a town', async () => {
+  const data = JSON.parse(await readFile(path.join(root, 'src/data/reviews.json'), 'utf8'));
+  const shown = publishable(data);
+  assert.ok(shown.length >= 49, `only ${shown.length} reviews`);
+  for (const review of shown) {
+    assert.doesNotMatch(bylineFor(review), /ahilyanagar|karad|ahmednagar|branch/i, review.id);
+  }
+});
+
+await test('the cards, the overlay and the section text never print a branch', async () => {
+  for (const file of ['src/components/ReviewsMarquee.tsx', 'src/components/ReviewsSection.tsx']) {
+    const text = await readFile(path.join(root, file), 'utf8');
+    assert.doesNotMatch(text, /ahilyanagar|karad/i, file);
+    // The old label lookup by source is the thing that printed the branch name.
+    assert.doesNotMatch(text, /SOURCE_LABELS\[/, file);
+    assert.doesNotMatch(text, /MapPin/, file);
+  }
+  const marquee = await readFile(path.join(root, 'src/components/ReviewsMarquee.tsx'), 'utf8');
+  assert.equal((marquee.match(/bylineFor\(/g) || []).length, 2, 'card and overlay both use it');
+});
+
+await test('no published review text names a branch', async () => {
+  const data = JSON.parse(await readFile(path.join(root, 'src/data/reviews.json'), 'utf8'));
+  for (const review of data) {
+    assert.doesNotMatch(review.text, /ahilyanagar|karad|ahmednagar|branch/i, review.id);
   }
 });
 

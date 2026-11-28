@@ -17,6 +17,7 @@ export type Review = {
 
 export const SOURCES: ReviewSource[];
 export const SOURCE_LABELS: Record<ReviewSource, string>;
+export function bylineFor(review: Pick<Review, 'role' | 'source'>): string;
 export const MIN_TEXT: number;
 export const MAX_TEXT: number;
 export const MIN_REVIEWS_TO_SHOW: number;

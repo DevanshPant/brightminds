@@ -14,6 +14,7 @@ import {
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import EnrollButton from '@/components/EnrollButton';
+import ReviewsSection from '@/components/ReviewsSection';
 import {
   Accordion,
   AccordionContent,
@@ -158,6 +159,11 @@ const CoursePage = () => {
           </div>
         </div>
       </section>
+
+      {/* What online students say. Only reviews from the online courses are shown
+          here, so a shared course link tells the right story. Hidden by the
+          section itself until there are enough reviews for the strip to look right. */}
+      <ReviewsSection only="online" tone="bg-muted/50" />
 
       {/* Outcomes */}
       <section className="py-16 sm:py-20 lg:py-24 bg-gradient-golden">

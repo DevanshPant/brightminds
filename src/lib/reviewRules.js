@@ -18,6 +18,16 @@ export const SOURCE_LABELS = {
   online: 'Online Course',
 };
 
+/**
+ * The line shown under a reviewer's name: who they are, and for an online review
+ * that it was an online course. A review from one of the branches never says
+ * which branch, so this is the only place the page gets its label from.
+ */
+export const bylineFor = (review) =>
+  [review.role, review.source === 'online' ? SOURCE_LABELS.online : null]
+    .filter(Boolean)
+    .join(' · ');
+
 export const MIN_TEXT = 20;
 export const MAX_TEXT = 600;
 

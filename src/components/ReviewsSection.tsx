@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Star } from 'lucide-react';
 import { useScrollAnimation } from '@/hooks/useScrollAnimation';
 import ReviewsMarquee from '@/components/ReviewsMarquee';
-import { MIN_REVIEWS_TO_SHOW, publishable, type Review } from '@/lib/reviewRules';
+import { MIN_REVIEWS_TO_SHOW, publishable, type Review, type ReviewSource } from '@/lib/reviewRules';
 import reviewData from '@/data/reviews.json';
 
 /**
@@ -11,14 +11,26 @@ import reviewData from '@/data/reviews.json';
  * can render nothing at first, it attached to an element that did not exist yet
  * and the heading stayed invisible.
  */
-const ReviewsBand = ({ shown, preview }: { shown: Review[]; preview: boolean }) => {
+type BandProps = {
+  shown: Review[];
+  preview: boolean;
+  intro: string;
+  tone: string;
+};
+
+const HOME_INTRO =
+  'What students and parents say about learning with BrightMinds. Tap any review to read it in full.';
+const ONLINE_INTRO =
+  'What students of our online classes say about learning with BrightMinds. Tap any review to read it in full.';
+
+const ReviewsBand = ({ shown, preview, intro, tone }: BandProps) => {
   const { ref: sectionRef, isVisible } = useScrollAnimation<HTMLElement>();
 
   return (
     <section
       id="reviews"
       ref={sectionRef}
-      className="py-20 sm:py-24 lg:py-28 bg-background relative overflow-hidden"
+      className={`py-20 sm:py-24 lg:py-28 ${tone} relative overflow-hidden`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div
@@ -33,10 +45,7 @@ const ReviewsBand = ({ shown, preview }: { shown: Review[]; preview: boolean }) 
           <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-foreground mb-4 uppercase">
             In Their Own Words
           </h2>
-          <p className="text-base sm:text-lg text-muted-foreground leading-relaxed">
-            From students and parents at our Ahilyanagar and Karad branches, and from our online
-            courses. Tap any review to read it in full.
-          </p>
+          <p className="text-base sm:text-lg text-muted-foreground leading-relaxed">{intro}</p>
         </div>
       </div>
 
@@ -52,7 +61,7 @@ const ReviewsBand = ({ shown, preview }: { shown: Review[]; preview: boolean }) 
 };
 
 /**
- * What students and parents say, across both branches and the online courses.
+ * What students and parents say about BrightMinds, in class and online.
  *
  * Every review comes from src/data/reviews.json and has to pass
  * reviewRules.publishable(): a real name, a positive rating, consent recorded,
@@ -64,7 +73,19 @@ const ReviewsBand = ({ shown, preview }: { shown: Review[]; preview: boolean }) 
  * to look right. An empty or half-empty "reviews" band would say more against
  * the school than no band at all.
  */
-const ReviewsSection = ({ reviews = reviewData as unknown[] }: { reviews?: unknown[] }) => {
+type SectionProps = {
+  reviews?: unknown[];
+  /**
+   * Show only reviews collected from one place. A course page passes 'online',
+   * so someone arriving from a shared course link reads what online students
+   * say, not what the branches say. Left out, every review is shown.
+   */
+  only?: ReviewSource;
+  /** Background of the band, so it can sit between sections of either colour. */
+  tone?: string;
+};
+
+const ReviewsSection = ({ reviews = reviewData as unknown[], only, tone = 'bg-background' }: SectionProps) => {
   // Development only: ?sample-reviews on the homepage fills the strip with
   // labelled placeholder text so its place on the page can be seen before any
   // real review exists. import.meta.env.DEV is the constant false in a
@@ -78,11 +99,21 @@ const ReviewsSection = ({ reviews = reviewData as unknown[] }: { reviews?: unkno
   }, []);
 
   const source = samples ?? reviews;
-  const shown: Review[] = useMemo(() => publishable(source), [source]);
+  const shown: Review[] = useMemo(
+    () => publishable(source).filter((review) => !only || review.source === only),
+    [source, only],
+  );
 
   if (shown.length < MIN_REVIEWS_TO_SHOW) return null;
 
-  return <ReviewsBand shown={shown} preview={samples !== null} />;
+  return (
+    <ReviewsBand
+      shown={shown}
+      preview={samples !== null}
+      intro={only === 'online' ? ONLINE_INTRO : HOME_INTRO}
+      tone={tone}
+    />
+  );
 };
 
 export default ReviewsSection;
