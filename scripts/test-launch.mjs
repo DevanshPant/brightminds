@@ -12,8 +12,9 @@
  *   1. the public stats API reveals nothing but whether a batch is full
  *   2. a full batch refuses payment, and creates no order when it does
  *   3. each course's student gets that course's WhatsApp link, never the other's
- *   4. the Excel report gets a tab per course, with each student in the right one
- *   5. the production bundle does not contain a seat cap
+ *   4. each course has its own Excel sheet, and neither mentions the other course
+ *   5. only an admin can download a course's sheet, and each is its own file
+ *   6. the production bundle does not contain a seat cap
  *
  * The receipt counter is restored to exactly what it was. Real receipts are
  * numbered from it, so a test that left it reset would issue a paying student a
@@ -57,7 +58,7 @@ const { COURSES } = await import('../api/_lib/courses.js');
 const statsHandler = (await import('../api/course-stats.js')).default;
 const createOrder = (await import('../api/create-order.js')).default;
 const { fulfillOrder } = await import('../api/_lib/fulfill.js');
-const { buildEnrolmentWorkbook } = await import('../api/_lib/workbook.js');
+const { buildCourseWorkbook } = await import('../api/_lib/workbook.js');
 const auth = adminAuth();
 const db = adminDb();
 
@@ -69,6 +70,7 @@ const mockRes = () => ({
   setHeader(k, v) { this.headers[k] = v; },
   status(c) { this.statusCode = c; return this; },
   json(b) { this.body = b; return this; },
+  send(b) { this.body = b; return this; },
   end() { return this; },
 });
 
@@ -81,6 +83,19 @@ const callAs = async (uid, handler, body) => {
   ).then((r) => r.json());
   const res = mockRes();
   await handler({ method: 'POST', headers: { authorization: `Bearer ${signIn.idToken}` }, body }, res);
+  return res;
+};
+
+/** Like callAs, for a GET with a query string. */
+const getAs = async (uid, handler, query = {}) => {
+  const token = await auth.createCustomToken(uid);
+  const signIn = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=${API_KEY}`,
+    { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, returnSecureToken: true }) },
+  ).then((r) => r.json());
+  const res = mockRes();
+  await handler({ method: 'GET', headers: { authorization: `Bearer ${signIn.idToken}` }, query }, res);
   return res;
 };
 
@@ -203,44 +218,129 @@ try {
   check('and is never put in the old course group instead', enrolM?.whatsappLink !== OLD_LINK,
         'WRONG GROUP: a student would join a community they did not pay for');
 
-  // ---- 4. the spreadsheet ----------------------------------------------------
-  console.log('\n4. One workbook, a tab per course');
+  // ---- 4. a separate sheet per course ------------------------------------------
+  console.log('\n4. A separate Excel sheet for each course');
   const ExcelJS = (await import('exceljs')).default;
-  const { buffer, perCourse } = await buildEnrolmentWorkbook();
-  const wb = new ExcelJS.Workbook();
-  await wb.xlsx.load(buffer);
-  const names = wb.worksheets.map((s) => s.name);
 
-  check('the first tab is the overview', names[0] === 'All Students', names.join(' | '));
-  check('a tab exists for every course',
-        Object.values(COURSES).every((c) => names.includes(c.title.slice(0, 31))), names.join(' | '));
-  check('every tab name is valid for Excel',
-        names.every((n) => n.length <= 31 && !/[:\\/?*[\]]/.test(n)));
-  check('the report summary carries a figure for each course',
-        Object.keys(COURSES).every((id) => perCourse[id]));
+  // Somebody who signed up and has bought nothing, in either course.
+  const LEAD = `bm-launch-lead-${stamp}`;
+  await db.collection('users').doc(LEAD).set({
+    uid: LEAD, email: `${LEAD}@example.com`, displayName: 'Launch Lead', phone: '8888888888',
+    signupAt: new Date().toISOString(), lastLoginAt: new Date().toISOString(), loginCount: 1,
+  });
+  cleanup.push(() => db.collection('users').doc(LEAD).delete().catch(() => {}));
 
-  const emailsIn = (tab) => {
-    const sheet = wb.getWorksheet(tab);
-    const emails = [];
-    sheet.eachRow((row, i) => { if (i > 1) emails.push(String(row.getCell(2).value || '')); });
-    return emails;
+  const readSheet = async (courseId) => {
+    const out = await buildCourseWorkbook(courseId);
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(out.buffer);
+    const sheet = wb.worksheets[0];
+    const rows = [];
+    sheet.eachRow((row, i) => {
+      if (i > 1) rows.push({ email: String(row.getCell(2).value || ''), status: String(row.getCell(4).value || ''), course: String(row.getCell(5).value || '') });
+    });
+    const cells = [];
+    wb.eachSheet((ws) => ws.eachRow((row) => row.eachCell((cell) => cells.push(String(cell.value ?? '')))));
+    return { out, wb, rows, text: cells.join('\n') };
   };
-  const inNew = emailsIn(COURSES[NEW_ID].title.slice(0, 31));
-  const inOld = emailsIn(COURSES[OLD_ID].title.slice(0, 31));
-  const inAll = emailsIn('All Students');
 
-  check('the new course student is on the new course tab', inNew.includes(`${A}@example.com`));
-  check('and NOT on the old course tab', !inOld.includes(`${A}@example.com`));
-  check('the old course student is on the old course tab', inOld.includes(`${B}@example.com`));
-  check('and NOT on the new course tab', !inNew.includes(`${B}@example.com`));
-  check('both appear on the overview tab',
-        inAll.includes(`${A}@example.com`) && inAll.includes(`${B}@example.com`));
-  check('the old course tab still holds the real students',
-        inOld.filter((e) => !e.includes('@example.com') && e && !/registered|enrolled/.test(e)).length >= 20,
-        `${inOld.length} rows`);
+  const sheetNew = await readSheet(NEW_ID);
+  const sheetOld = await readSheet(OLD_ID);
+  const newTitle = COURSES[NEW_ID].title;
+  const oldTitle = COURSES[OLD_ID].title;
+  const has = (sheet, email) => sheet.rows.some((r) => r.email === email);
 
-  // ---- 5. the production bundle ----------------------------------------------
-  console.log('\n5. Nothing private in the public bundle');
+  check('each course gets exactly one tab',
+        sheetNew.wb.worksheets.length === 1 && sheetOld.wb.worksheets.length === 1);
+  check('each file is named for its own course',
+        sheetNew.out.filename.includes(NEW_ID) && sheetOld.out.filename.includes(OLD_ID),
+        `${sheetNew.out.filename} | ${sheetOld.out.filename}`);
+  check('the two files have different names', sheetNew.out.filename !== sheetOld.out.filename);
+
+  check('the new course sheet holds the new course student', has(sheetNew, `${A}@example.com`));
+  check('and does NOT hold the old course student', !has(sheetNew, `${B}@example.com`));
+  check('the old course sheet holds the old course student', has(sheetOld, `${B}@example.com`));
+  check('and does NOT hold the new course student', !has(sheetOld, `${A}@example.com`));
+
+  check('the new course sheet names its own course', sheetNew.text.includes(newTitle));
+  check('the old course sheet names its own course', sheetOld.text.includes(oldTitle));
+  check('the new course sheet never mentions the old course', !sheetNew.text.includes(oldTitle),
+        'THE NEW COURSE SHEET NAMES THE OLD COURSE');
+  check('the old course sheet never mentions the new course', !sheetOld.text.includes(newTitle),
+        'THE OLD COURSE SHEET NAMES THE NEW COURSE');
+
+  const enrolledRows = (sheet) => sheet.rows.filter((r) => r.status === 'Enrolled' || r.status === 'Complimentary');
+  check('every enrolled row in the new sheet is for the new course',
+        enrolledRows(sheetNew).every((r) => r.course === newTitle));
+  check('every enrolled row in the old sheet is for the old course',
+        enrolledRows(sheetOld).every((r) => r.course === oldTitle));
+
+  check('someone who only signed up is in both sheets, marked as such',
+        [sheetNew, sheetOld].every((sh) => sh.rows.some((r) => r.email === `${LEAD}@example.com` && r.status === 'Signed up' && r.course === '')));
+  check('nobody is listed as enrolled in the other course',
+        !enrolledRows(sheetNew).some((r) => r.email === `${B}@example.com`)
+          && !enrolledRows(sheetOld).some((r) => r.email === `${A}@example.com`));
+
+  check('the old course sheet still holds the real students',
+        sheetOld.rows.filter((r) => r.status === 'Enrolled' && !r.email.includes('example.com')).length >= 20,
+        `${sheetOld.rows.length} rows`);
+  check('its totals count only its own course',
+        sheetNew.out.enrolled === enrolledRows(sheetNew).length && sheetOld.out.enrolled === enrolledRows(sheetOld).length);
+  check('an unknown course is refused rather than guessed',
+        await buildCourseWorkbook('not-a-course').then(() => false, (e) => e.status === 400));
+
+  // ---- 5. the admin download ---------------------------------------------------
+  console.log('\n5. The admin download, one sheet per course');
+  const exportHandler = (await import('../api/admin-export.js')).default;
+  const ADMIN = `bm-launch-admin-${stamp}`;
+  await auth.createUser({ uid: ADMIN, email: `${ADMIN}@example.com`, emailVerified: true });
+  cleanup.push(() => auth.deleteUser(ADMIN).catch(() => {}));
+  const realAdmins = process.env.VITE_ADMIN_EMAILS;
+  process.env.VITE_ADMIN_EMAILS = `${ADMIN}@example.com`;
+
+  const noCourse = await getAs(ADMIN, exportHandler, {});
+  check('asking without naming a course is refused, not guessed', noCourse.statusCode === 400, `got ${noCourse.statusCode}`);
+  check('and the message says what to do', /course/i.test(noCourse.body?.error || ''), JSON.stringify(noCourse.body));
+
+  const unknownCourse = await getAs(ADMIN, exportHandler, { course: 'not-a-course' });
+  check('an unknown course is refused', unknownCourse.statusCode === 400, `got ${unknownCourse.statusCode}`);
+
+  const asNew = await getAs(ADMIN, exportHandler, { course: NEW_ID });
+  const asOld = await getAs(ADMIN, exportHandler, { course: OLD_ID });
+  check('the new course download succeeds', asNew.statusCode === 200, `got ${asNew.statusCode}: ${JSON.stringify(asNew.body).slice(0, 120)}`);
+  check('the old course download succeeds', asOld.statusCode === 200, `got ${asOld.statusCode}`);
+  check('it is an Excel file',
+        /spreadsheetml\.sheet/.test(asNew.headers['Content-Type'] || '') && Buffer.isBuffer(asNew.body));
+  check('each download is named for its own course',
+        (asNew.headers['Content-Disposition'] || '').includes(NEW_ID) && (asOld.headers['Content-Disposition'] || '').includes(OLD_ID),
+        `${asNew.headers['Content-Disposition']} | ${asOld.headers['Content-Disposition']}`);
+  check('the file is never cached', /no-store/.test(asNew.headers['Cache-Control'] || ''));
+
+  const downloaded = async (res) => {
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(res.body);
+    const cells = [];
+    wb.eachSheet((ws) => ws.eachRow((row) => row.eachCell((cell) => cells.push(String(cell.value ?? '')))));
+    return cells.join('\n');
+  };
+  const newText = await downloaded(asNew);
+  const oldText = await downloaded(asOld);
+  check('the new course download holds its student and not the old one',
+        newText.includes(`${A}@example.com`) && !newText.includes(`${B}@example.com`));
+  check('the old course download holds its student and not the new one',
+        oldText.includes(`${B}@example.com`) && !oldText.includes(`${A}@example.com`));
+  check('the new course download never mentions the old course', !newText.includes(COURSES[OLD_ID].title));
+  check('the old course download never mentions the new course', !oldText.includes(COURSES[NEW_ID].title));
+
+  const asStudent = await getAs(A, exportHandler, { course: NEW_ID });
+  check('a student cannot download either sheet', asStudent.statusCode === 403, `got ${asStudent.statusCode}`);
+  check('and receives no file', !Buffer.isBuffer(asStudent.body));
+
+  if (realAdmins === undefined) delete process.env.VITE_ADMIN_EMAILS;
+  else process.env.VITE_ADMIN_EMAILS = realAdmins;
+
+  // ---- 6. the production bundle ----------------------------------------------
+  console.log('\n6. Nothing private in the public bundle');
   const dist = path.join(root, 'dist');
   const files = [];
   const walk = async (dir) => {

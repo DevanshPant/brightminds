@@ -242,12 +242,12 @@ export function buildAdminEmail(enrollment, workbookStats) {
     ? `
     <div style="margin:0 0 20px;padding:14px 16px;background:${BRAND.cream};border:1px solid ${BRAND.border};border-radius:14px;">
       <div style="font-size:13px;color:${BRAND.muted};">
-        <strong style="color:${BRAND.ink};font-size:15px;">${workbookStats.enrolled}</strong> students enrolled
+        <strong style="color:${BRAND.ink};font-size:15px;">${workbookStats.enrolled}</strong> enrolled in ${escapeHtml(enrollment.courseTitle)}
         &nbsp;·&nbsp;
-        <strong style="color:${BRAND.ink};font-size:15px;">${workbookStats.registered}</strong> registered
+        <strong style="color:${BRAND.ink};font-size:15px;">${workbookStats.signedUp}</strong> signed up, not enrolled yet
       </div>
       <div style="margin-top:6px;font-size:13px;color:${BRAND.muted};">
-        The attached Excel file has every student with their contact details, updated just now.
+        The attached Excel file is the ${escapeHtml(enrollment.courseTitle)} student sheet with contact details, updated just now.
       </div>
     </div>`
     : '';
@@ -369,11 +369,13 @@ export async function sendEnrollmentEmails(enrollment) {
   // separately and the email is sent either way.
   let attachments;
   try {
-    const { buildEnrolmentWorkbook } = await import('./workbook.js');
-    const workbook = await buildEnrolmentWorkbook();
+    // Only the sheet for the course that was just bought. Each course has its
+    // own workbook, so this email never carries another course's students.
+    const { buildCourseWorkbook } = await import('./workbook.js');
+    const workbook = await buildCourseWorkbook(enrollment.courseId);
     attachments = [{ filename: workbook.filename, content: workbook.buffer.toString('base64') }];
     result.workbookAttached = true;
-    result.workbookStats = { registered: workbook.registered, enrolled: workbook.enrolled };
+    result.workbookStats = { enrolled: workbook.enrolled, signedUp: workbook.signedUp };
   } catch (error) {
     console.error('Could not build the student workbook for the admin email:', error);
     result.workbookAttached = false;

@@ -13,7 +13,7 @@ import { useAuth } from '@/contexts/auth-context';
 import { useStudents } from '@/hooks/useStudents';
 import { downloadStudentWorkbook } from '@/lib/downloadExport';
 import { useToast } from '@/hooks/use-toast';
-import { formatINR } from '@/config/course';
+import { COURSES, formatINR } from '@/config/course';
 import type { Enrollment } from '@/hooks/useEnrollments';
 
 /** Comma-separated list in VITE_ADMIN_EMAILS - must match firestore.rules. */
@@ -36,7 +36,8 @@ const Admin = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
-  const [exporting, setExporting] = useState(false);
+  /** The course whose sheet is being built, if any. */
+  const [exporting, setExporting] = useState<string | null>(null);
 
   const isAdmin = Boolean(user?.email && ADMIN_EMAILS.includes(user.email.toLowerCase()));
   const { students, loading: studentsLoading, error: studentsError } = useStudents(isAdmin);
@@ -91,11 +92,11 @@ const Admin = () => {
     ? `${((enrolledUids.size / students.length) * 100).toFixed(0)}%`
     : '-';
 
-  const handleExport = async () => {
-    setExporting(true);
+  const handleExport = async (courseId: string) => {
+    setExporting(courseId);
     try {
       const token = await getToken();
-      const filename = await downloadStudentWorkbook(token);
+      const filename = await downloadStudentWorkbook(token, courseId);
       toast({
         title: 'Excel file downloaded',
         description: filename,
@@ -107,7 +108,7 @@ const Admin = () => {
         description: err instanceof Error ? err.message : 'Please try again.',
       });
     } finally {
-      setExporting(false);
+      setExporting(null);
     }
   };
 
@@ -154,15 +155,23 @@ const Admin = () => {
               </h1>
               <p className="text-muted-foreground">Live view of every signup and payment.</p>
             </div>
-            <Button
-              variant="hero"
-              onClick={handleExport}
-              disabled={exporting || (loading && studentsLoading)}
-              className="w-full sm:w-auto shrink-0"
-            >
-              {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileSpreadsheet className="w-4 h-4" />}
-              {exporting ? 'Building…' : 'Download Excel'}
-            </Button>
+            {/* One sheet per course: each holds only that course's students. */}
+            <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto shrink-0">
+              {COURSES.map((course) => (
+                <Button
+                  key={course.id}
+                  variant="hero"
+                  onClick={() => handleExport(course.id)}
+                  disabled={exporting !== null || (loading && studentsLoading)}
+                  className="w-full sm:w-auto"
+                >
+                  {exporting === course.id
+                    ? <Loader2 className="w-4 h-4 animate-spin" />
+                    : <FileSpreadsheet className="w-4 h-4" />}
+                  {exporting === course.id ? 'Building…' : `Excel: ${course.title}`}
+                </Button>
+              ))}
+            </div>
           </div>
 
           {/* Stats */}

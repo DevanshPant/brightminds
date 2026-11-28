@@ -113,17 +113,53 @@ try {
   check('the result records that the workbook was attached', result.workbookAttached === true);
 
   // Open the attachment the way the admin would.
-  const wb = new ExcelJS.Workbook();
-  await wb.xlsx.load(Buffer.from(toAdmin.attachments[0].content, 'base64'));
-  const tabs = wb.worksheets.map((s) => s.name);
-  check('the attachment opens as a real workbook', tabs.length > 0, 'it could not be read back');
-  check('its first tab is the overview', tabs[0] === 'All Students', tabs.join(' | '));
-  check('it has a tab for every course', Object.values(COURSES).every((c) => tabs.includes(c.title.slice(0, 31))), tabs.join(' | '));
-  check('the overview has the real students in it', wb.getWorksheet('All Students').rowCount > 30,
-        `${wb.getWorksheet('All Students').rowCount} rows`);
-  check('the totals in the email body match the workbook',
-        result.workbookStats?.registered >= 62 && result.workbookStats?.enrolled >= 23,
+  const openAttachment = async (mail) => {
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(Buffer.from(mail.attachments[0].content, 'base64'));
+    const cells = [];
+    wb.eachSheet((ws) => ws.eachRow((row) => row.eachCell((cell) => cells.push(String(cell.value ?? '')))));
+    const rows = [];
+    wb.worksheets[0].eachRow((row, i) => {
+      if (i > 1) rows.push({ email: String(row.getCell(2).value || ''), status: String(row.getCell(4).value || ''), course: String(row.getCell(5).value || '') });
+    });
+    return { wb, text: cells.join('\n'), rows };
+  };
+
+  const newTitle = COURSES['nda-mission-4-months'].title;
+  const oldTitle = COURSES['nda-1-april-2027'].title;
+  const forNew = await openAttachment(toAdmin);
+
+  check('the attachment opens as a real workbook', forNew.wb.worksheets.length > 0, 'it could not be read back');
+  check('it is a single sheet for this course, not a combined one', forNew.wb.worksheets.length === 1 && forNew.wb.worksheets[0].name === 'Students',
+        forNew.wb.worksheets.map((w) => w.name).join(' | '));
+  check('the file is named for this course', toAdmin.attachments[0].filename.includes('nda-mission-4-months'), toAdmin.attachments[0].filename);
+  check('the sheet never mentions any other course', !forNew.text.includes(oldTitle), 'THE NEW COURSE SHEET NAMES THE OLD COURSE');
+  check('it lists no student from another course', !forNew.rows.some((r) => r.course === oldTitle));
+  check('every enrolled row is for this course', forNew.rows.filter((r) => r.status === 'Enrolled').every((r) => r.course === newTitle));
+  check('it still shows people who have signed up but not enrolled', forNew.rows.some((r) => r.status === 'Signed up'));
+  check('the totals in the email body describe this course',
+        typeof result.workbookStats?.enrolled === 'number' && typeof result.workbookStats?.signedUp === 'number'
+          && toAdmin.html.includes(`enrolled in ${newTitle}`),
         JSON.stringify(result.workbookStats));
+  check('the body does not name another course', !toAdmin.html.includes(oldTitle));
+
+  // ---- the original course: its own sheet, with its own students ---------------
+  console.log('\nAn enrolment in the original course');
+  sent = []; script = () => ({ status: 200 });
+  const oldResult = await sendEnrollmentEmails(enrolment({
+    courseId: 'nda-1-april-2027', courseTitle: oldTitle, whatsappLink: 'https://chat.whatsapp.com/TEST-OLD',
+  }));
+  const oldAdmin = sent.find((m) => [].concat(m.to).includes('admin.inbox@example.com'));
+  const forOld = await openAttachment(oldAdmin);
+
+  check('the admin gets the original course sheet', oldAdmin.attachments[0].filename.includes('nda-1-april-2027'), oldAdmin.attachments[0].filename);
+  check('it holds the real students of that course',
+        forOld.rows.filter((r) => r.status === 'Enrolled' && !r.email.includes('example.com')).length >= 20,
+        `${forOld.rows.length} rows`);
+  check('it never mentions the new course', !forOld.text.includes(newTitle), 'THE OLD COURSE SHEET NAMES THE NEW COURSE');
+  check('and the email says so too', oldAdmin.html.includes(`enrolled in ${oldTitle}`) && !oldAdmin.html.includes(newTitle));
+  check('the two courses send different files', oldAdmin.attachments[0].filename !== toAdmin.attachments[0].filename);
+  check('its totals count only that course', oldResult.workbookStats?.enrolled >= 23, JSON.stringify(oldResult.workbookStats));
 
   // ---- Resend is busy --------------------------------------------------------
   console.log('\nResend rate-limits the first attempts');

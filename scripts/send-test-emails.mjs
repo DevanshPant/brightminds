@@ -101,7 +101,7 @@ const receiptMail = {
 };
 
 // ---- 2. the admin notification with a blank workbook --------------------------
-const blank = await buildBlankWorkbook();
+const blank = await buildBlankWorkbook(courseId);
 const admin = buildAdminEmail({ ...sample, studentName: 'Sample Student (test)' }, { enrolled: 0, registered: 0 });
 const adminMail = {
   from,
@@ -109,13 +109,13 @@ const adminMail = {
   subject: `[TEST] Enrolment email check, blank Excel attached`,
   html: withBanner(admin.html,
     'TEST EMAIL after deployment. Nobody enrolled. The attached Excel file is intentionally BLANK '
-    + `(tabs: ${blank.tabs.join(', ')}). It is here to confirm the attachment arrives and opens.`),
+    + `(the ${course.title} sheet, tab: ${blank.tabs.join(', ')}). It is here to confirm the attachment arrives and opens.`),
   attachments: [{ filename: blank.filename, content: blank.buffer.toString('base64') }],
 };
 
 console.log(`  from        ${from}`);
 console.log(`  receipt to  ${receiptTo}   ${D}[SAMPLE RECEIPT] ${course.title}, community link ${link ? 'included' : 'MISSING'}${X}`);
-console.log(`  admin to    ${adminTo}   ${D}[TEST] with ${blank.filename} (${blank.buffer.length} bytes, ${blank.tabs.length} tabs, no rows)${X}`);
+console.log(`  admin to    ${adminTo}   ${D}[TEST] with ${blank.filename} (${blank.buffer.length} bytes, no rows)${X}`);
 if (!link) console.log(`  ${Y}No community link is configured for ${course.title}: the receipt will have no join button.${X}`);
 
 if (!SEND) {

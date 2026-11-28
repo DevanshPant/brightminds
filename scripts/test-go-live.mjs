@@ -118,8 +118,8 @@ try {
   check('workbook attached', outcome.emailResult?.workbookAttached === true,
         'the admin email went out WITHOUT the spreadsheet');
 
-  const { buildEnrolmentWorkbook } = await import('../api/_lib/workbook.js');
-  const wb = await buildEnrolmentWorkbook();
+  const { buildCourseWorkbook } = await import('../api/_lib/workbook.js');
+  const wb = await buildCourseWorkbook(stored.courseId);
   const ExcelJS = (await import('exceljs')).default;
   const read = new ExcelJS.Workbook();
   await read.xlsx.load(wb.buffer);
@@ -132,7 +132,7 @@ try {
   check('this student appears in it', rows.some((r) => r.join('|').includes('Go Live Rehearsal')));
   check('their phone is in it', rows.some((r) => r.join('|').includes('9999900000')));
   check('marked Enrolled', rows.some((r) => r.join('|').includes('Enrolled')));
-  check('admin email body names the totals', /students enrolled/.test(buildAdminEmail(stored, outcome.emailResult?.workbookStats).html));
+  check('admin email body names the totals', /enrolled in/.test(buildAdminEmail(stored, outcome.emailResult?.workbookStats).html));
 
   // ---- 3. the dashboard -----------------------------------------------------
   console.log('\n3. Student dashboard');

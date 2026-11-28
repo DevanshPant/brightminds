@@ -56,7 +56,7 @@ const ORIGINAL = {
 };
 
 /** Real students enrolled before the second course existed. Only ever goes up. */
-const FLOOR = { originalCourseStudents: 23, revenue: 11477, registered: 62 };
+const FLOOR = { originalCourseStudents: 23, revenue: 11477 };
 
 /** What /api/health reported before this work; every key must still be there. */
 const HEALTH_KEYS = [
@@ -84,7 +84,7 @@ const NEW_ID = 'nda-mission-4-months';
 const { COURSES, whatsappLinkFor } = await import('../api/_lib/courses.js');
 const { adminAuth, adminDb } = await import('../api/_lib/firebaseAdmin.js');
 const { buildReceiptEmail } = await import('../api/_lib/email.js');
-const { buildEnrolmentWorkbook } = await import('../api/_lib/workbook.js');
+const { buildCourseWorkbook } = await import('../api/_lib/workbook.js');
 const healthHandler = (await import('../api/health.js')).default;
 const statsHandler = (await import('../api/course-stats.js')).default;
 const createOrder = (await import('../api/create-order.js')).default;
@@ -233,28 +233,46 @@ try {
   check('the subject line still names the course and receipt', oldMail.subject.includes(ORIGINAL.title) && oldMail.subject.includes('BM-TEST-0001'), oldMail.subject);
 
   const ExcelJS = (await import('exceljs')).default;
-  const { buffer, registered, enrolled, revenue: sheetRevenue } = await buildEnrolmentWorkbook();
-  const wb = new ExcelJS.Workbook();
-  await wb.xlsx.load(buffer);
-  const emailsOn = (tab) => {
-    const out = [];
-    wb.getWorksheet(tab)?.eachRow((row, i) => { if (i > 1) out.push(String(row.getCell(2).value || '')); });
-    return out;
+  const readSheet = async (courseId) => {
+    const out = await buildCourseWorkbook(courseId);
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(out.buffer);
+    const cells = [];
+    wb.eachSheet((ws) => ws.eachRow((row) => row.eachCell((cell) => cells.push(String(cell.value ?? '')))));
+    const emails = [];
+    wb.worksheets[0].eachRow((row, i) => { if (i > 1) emails.push(String(row.getCell(2).value || '')); });
+    return { out, wb, emails, text: cells.join('\n') };
   };
-  const originalTab = emailsOn(ORIGINAL.title);
-  const overview = emailsOn('All Students');
-  check('the overview tab is still the first tab', wb.worksheets[0].name === 'All Students');
-  check('every original course student is on the original course tab',
-        originals.every((e) => originalTab.includes(e.email)),
-        `${originals.filter((e) => !originalTab.includes(e.email)).length} missing`);
-  check('every original course student is on the overview tab',
-        originals.every((e) => overview.includes(e.email)));
-  check('the sheet counts every registered student', registered >= FLOOR.registered, String(registered));
-  check('the sheet revenue has not fallen', sheetRevenue >= FLOOR.revenue, `Rs ${sheetRevenue}`);
-  check('the sheet still has the same columns',
+
+  const oldSheet = await readSheet(ORIGINAL.id);
+  const newSheet = await readSheet(NEW_ID);
+
+  // The original course's sheet is the one the admin already knows. It must
+  // still be that, and it must not have turned into something shared.
+  check('the original course still has its own sheet, one tab, as before',
+        oldSheet.wb.worksheets.length === 1 && oldSheet.wb.worksheets[0].name === 'Students',
+        oldSheet.wb.worksheets.map((w) => w.name).join(' | '));
+  check('every original course student is in it',
+        originals.every((e) => oldSheet.emails.includes(e.email)),
+        `${originals.filter((e) => !oldSheet.emails.includes(e.email)).length} missing`);
+  check('its revenue has not fallen', oldSheet.out.revenue >= FLOOR.revenue, `Rs ${oldSheet.out.revenue}`);
+  check('it still has the same columns',
         ['Student Name', 'Email (Gmail)', 'Phone', 'Status', 'Course', 'Amount (INR)', 'Receipt No', 'Paid On (IST)', 'Payment ID', 'Signed Up (IST)', 'Last Login (IST)', 'Logins']
-          .every((h, i) => wb.getWorksheet('All Students').getRow(1).getCell(i + 1).value === h));
-  void enrolled;
+          .every((h, i) => oldSheet.wb.getWorksheet('Students').getRow(1).getCell(i + 1).value === h));
+  check('it still counts everyone enrolled in the original course',
+        oldSheet.out.enrolled >= FLOOR.originalCourseStudents, String(oldSheet.out.enrolled));
+  check('it still shows people who signed up but have not paid', oldSheet.out.signedUp > 0, String(oldSheet.out.signedUp));
+
+  // The two sheets must stay apart.
+  check('the original sheet never mentions the new course', !oldSheet.text.includes(COURSES[NEW_ID].title));
+  check('the new sheet never mentions the original course', !newSheet.text.includes(ORIGINAL.title),
+        'THE NEW COURSE SHEET NAMES THE OLD COURSE');
+  check('no original course student appears in the new sheet',
+        !originals.some((e) => newSheet.emails.includes(e.email)),
+        'AN OLD COURSE STUDENT IS LISTED IN THE NEW COURSE SHEET');
+  check('the two sheets are different files', oldSheet.out.filename !== newSheet.out.filename);
+  check('the admin email would carry only the sheet for the course bought',
+        oldSheet.out.filename.includes(ORIGINAL.id) && !oldSheet.out.filename.includes(NEW_ID));
 
   // ============================================================ BOUNDARY ======
   console.log('\nBoundary: a student of one course, meeting the other');

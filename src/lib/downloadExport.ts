@@ -1,12 +1,13 @@
 import { API_BASE } from '@/lib/api';
 
 /**
- * Downloads the student spreadsheet from the server. Built server-side so this
- * file and the one attached to enrolment emails are always identical - and so
- * no visitor pays for a ~1 MB spreadsheet library in the page bundle.
+ * Downloads one course's student spreadsheet from the server. Every course has
+ * its own sheet. Built server-side so this file and the one attached to that
+ * course's enrolment emails are always identical - and so no visitor pays for a
+ * ~1 MB spreadsheet library in the page bundle.
  */
-export async function downloadStudentWorkbook(token: string) {
-  const response = await fetch(`${API_BASE}/api/admin-export`, {
+export async function downloadStudentWorkbook(token: string, courseId: string) {
+  const response = await fetch(`${API_BASE}/api/admin-export?course=${encodeURIComponent(courseId)}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
 
@@ -23,7 +24,7 @@ export async function downloadStudentWorkbook(token: string) {
 
   const disposition = response.headers.get('Content-Disposition') || '';
   const named = /filename="([^"]+)"/.exec(disposition)?.[1];
-  const filename = named || `brightminds-students-${new Date().toISOString().slice(0, 10)}.xlsx`;
+  const filename = named || `brightminds-${courseId}-students-${new Date().toISOString().slice(0, 10)}.xlsx`;
 
   const blob = await response.blob();
   const url = URL.createObjectURL(blob);
