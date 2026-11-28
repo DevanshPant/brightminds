@@ -36,7 +36,15 @@ const AnnouncementBar = () => {
           <span aria-hidden="true" className="opacity-50">
             ·
           </span>
-          <span>Registration {formatINR(course.price)}</span>
+          <span>{formatINR(course.price)}</span>
+          {course.startsOn && (
+            <>
+              <span aria-hidden="true" className="opacity-50">
+                ·
+              </span>
+              <span>Starts {course.startsOn}</span>
+            </>
+          )}
           {stat?.full ? (
             <>
               <span aria-hidden="true" className="opacity-50">

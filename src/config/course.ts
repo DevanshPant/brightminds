@@ -48,10 +48,11 @@ export const COURSES: Course[] = [
     subtitle: 'Four-month crash course for the NDA written examination',
     description:
       'Someday, you want to stand on the parade ground wearing the uniform. What are you doing today to get closer? A focused four-month crash course for the NDA written examination, built around a clear study plan, consistent practice and someone to help you stay on track.',
-    price: 399,
+    price: 499,
     duration: '4 months',
     mode: 'Online or offline at Ahilyanagar',
     eligibility: 'Class 11, Class 12 & 12th-pass aspirants',
+    startsOn: '21 Dec 2026',
     seatCap: 60,
     highlights: [
       {
@@ -119,12 +120,12 @@ export const COURSES: Course[] = [
     ],
     faqs: [
       {
-        q: 'Is this a four-month crash course?',
-        a: 'Yes. It is a focused four-month programme for the NDA written examination. Batch dates and the weekly timetable are shared in the student community as soon as your batch is confirmed.',
+        q: 'When does the batch start?',
+        a: 'The batch starts on 21 December 2026 and runs for four months. The weekly timetable and class links are shared in the private student community as soon as you enrol.',
       },
       {
-        q: 'What does ₹399 cover?',
-        a: '₹399 is a one-time registration payment for the four-month crash course. You receive a receipt by email immediately, along with the private WhatsApp community link where timings and study material are shared.',
+        q: 'Is ₹499 the full fee?',
+        a: 'Yes. ₹499 is a one-time payment for the complete four-month crash course. There are no hidden or recurring charges. You receive a receipt by email immediately, along with the private WhatsApp community link where timings and study material are shared.',
       },
       {
         q: 'Can Class 11 students join?',

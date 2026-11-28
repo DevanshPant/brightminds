@@ -10,7 +10,7 @@ export const COURSES = {
   'nda-mission-4-months': {
     id: 'nda-mission-4-months',
     title: 'NDA Mission 4 Months',
-    price: 399, // ₹ INR
+    price: 499, // ₹ INR
     currency: 'INR',
     /**
      * Real seat cap. The server counts paid enrolments against it and refuses
